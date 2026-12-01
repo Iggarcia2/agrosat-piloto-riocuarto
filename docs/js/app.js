@@ -61,6 +61,61 @@ const state = {
 let mapMain = null;
 let mapCompare = null;
 let syncingMaps = false;
+let lotCornerMarkers = [];
+
+function getTopRightCorner(geom) {
+  let ring = [];
+  if (geom.type === "Polygon") {
+    ring = geom.coordinates[0] || [];
+  } else if (geom.type === "MultiPolygon") {
+    ring = (geom.coordinates[0] && geom.coordinates[0][0]) || [];
+  }
+  if (!ring.length) return [-64.35, -33.13];
+  // Vértice real más arriba y a la derecha (mayor longitud + latitud = esquina Noreste del lote)
+  return ring.reduce((best, pt) => (pt[0] + pt[1] > best[0] + best[1] ? pt : best), ring[0]);
+}
+
+function clearLotCornerMarkers() {
+  lotCornerMarkers.forEach((m) => m.remove());
+  lotCornerMarkers = [];
+}
+
+function renderLotCornerMarkers() {
+  clearLotCornerMarkers();
+  if (!mapMain || state.drawing) return;
+
+  // Actualizar contornos de todos los lotes cargados (nuevos o de ejemplo)
+  const allPolyFeats = state.fields.map((f) => ({
+    type: "Feature",
+    properties: { id: f.id, isActive: state.activeField?.id === f.id },
+    geometry: f.geometry
+  }));
+  mapMain.getSource("all-lots-outline")?.setData({
+    type: "FeatureCollection",
+    features: allPolyFeats
+  });
+
+  // Colocar cruz ✕ arriba a la derecha de CADA lote (nuevo o de ejemplo) sobre el mapa
+  state.fields.forEach((f) => {
+    const corner = getTopRightCorner(f.geometry);
+    const el = document.createElement("div");
+    el.className = "lot-corner-del-marker";
+    el.title = `Borrar lote "${f.name}"`;
+    el.textContent = "✕";
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      deleteField(f.id);
+    });
+    const marker = new window.maplibregl.Marker({
+      element: el,
+      anchor: "center",
+      offset: [6, -6]
+    })
+      .setLngLat(corner)
+      .addTo(mapMain);
+    lotCornerMarkers.push(marker);
+  });
+}
 
 function createBaseStyle() {
   return {
@@ -224,16 +279,36 @@ function setupDepartmentLayers(map, includeMarkers) {
   });
 
   if (includeMarkers) {
-    // Polígonos clicables de todos los campos cargados para ubicarlos rápido desde lejos
-    map.addSource("all-presets-pins", {
+    // Contornos secundarios clicables de todos los lotes cargados en sesión
+    map.addSource("all-lots-outline", {
       type: "geojson",
-      data: {
-        type: "FeatureCollection",
-        features: state.fields.map((f) => ({
-          type: "Feature",
-          properties: { id: f.id, name: f.name },
-          geometry: { type: "Point", coordinates: f.centroid }
-        }))
+      data: { type: "FeatureCollection", features: [] }
+    });
+    map.addLayer({
+      id: "all-lots-fill-hit",
+      type: "fill",
+      source: "all-lots-outline",
+      paint: {
+        "fill-color": "#4ade80",
+        "fill-opacity": ["case", ["get", "isActive"], 0.0, 0.12]
+      }
+    });
+    map.addLayer({
+      id: "all-lots-dashed-line",
+      type: "line",
+      source: "all-lots-outline",
+      paint: {
+        "line-color": "#86efac",
+        "line-width": ["case", ["get", "isActive"], 0, 2],
+        "line-dasharray": [2, 2]
+      }
+    });
+
+    map.on("click", "all-lots-fill-hit", (ev) => {
+      if (state.drawing) return;
+      const clickedId = ev.features?.[0]?.properties?.id;
+      if (clickedId && clickedId !== state.activeField?.id) {
+        selectField(clickedId, true);
       }
     });
 
@@ -297,17 +372,21 @@ function clearActiveMapVisuals() {
   });
   const emptyFc = { type: "FeatureCollection", features: [] };
   mapMain?.getSource("active-lot-outline")?.setData(emptyFc);
+  mapMain?.getSource("all-lots-outline")?.setData(emptyFc);
   mapCompare?.getSource("active-lot-outline")?.setData(emptyFc);
 }
 
 function refreshMapLayers() {
+  renderLotCornerMarkers();
+  const delCardBtn = document.getElementById("btn-del-active-card");
   const field = state.activeField;
   if (!field || !field.cuts.length) {
+    if (delCardBtn) delCardBtn.style.display = "none";
     clearActiveMapVisuals();
     document.getElementById("timeline-bar").innerHTML =
       `<div style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:12.5px;padding:10px">Mapa limpio sin polígonos activos. Hacé clic en <strong>"✏️ Dibujar mi lote (≤ 500 ha)"</strong> para trazar tu campo.</div>`;
     document.getElementById("lot-name").textContent = "Sin lote seleccionado";
-    document.getElementById("lot-zone").textContent = "Dibujá un polígono nuevo o restaurá los ejemplos";
+    document.getElementById("lot-zone").textContent = "Dibujá un polígono nuevo o restaurá el ejemplo";
     document.getElementById("lot-ha-pill").textContent = "0 ha";
     document.getElementById("ha-alto").textContent = "-- ha";
     document.getElementById("ha-medio").textContent = "-- ha";
@@ -315,6 +394,7 @@ function refreshMapLayers() {
     document.getElementById("anomalies-wrap").innerHTML = "";
     return;
   }
+  if (delCardBtn) delCardBtn.style.display = "inline-flex";
 
   const mainCut = field.cuts[state.activeCutIdx] || field.cuts[0];
   const mainUrl = getRasterUrlForCut(mainCut);
@@ -769,9 +849,10 @@ function refreshDrawPreview() {
 
 function startDrawingMode() {
   if (state.isSwipe) toggleSwipeMode(false);
-  // Ocultar temporalmente el polígono anterior para dejar el mapa limpio al dibujar
-  clearActiveMapVisuals();
+  // Ocultar temporalmente el polígono anterior y sus marcadores para dejar el mapa limpio al dibujar
   state.drawing = true;
+  clearLotCornerMarkers();
+  clearActiveMapVisuals();
   state.drawPts = [];
   mapMain.getCanvas().style.cursor = "crosshair";
   document.getElementById("draw-hud").style.display = "flex";
@@ -785,9 +866,7 @@ function cancelDrawingMode() {
   mapMain.getCanvas().style.cursor = "";
   document.getElementById("draw-hud").style.display = "none";
   mapMain.getSource("draw-preview")?.setData({ type: "FeatureCollection", features: [] });
-  if (state.activeField) {
-    refreshMapLayers();
-  }
+  refreshMapLayers();
 }
 
 function checkAntiBotGuards(polyFeat, areaHa) {
@@ -1044,6 +1123,9 @@ function setupUIEvents() {
 
   // Botón ver departamento entero y limpiar lotes
   document.getElementById("btn-clear-all").addEventListener("click", clearAllFields);
+  document.getElementById("btn-del-active-card").addEventListener("click", () => {
+    if (state.activeField) deleteField(state.activeField.id);
+  });
   document.getElementById("btn-zoom-depto").addEventListener("click", () => {
     const bbox = window.turf.bbox(state.deptoGeojson);
     mapMain.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 30, duration: 1000 });

@@ -127,6 +127,52 @@ body {
   color: #fff;
 }
 
+.lot-corner-del-marker {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #dc2626;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.72);
+  transition: transform 0.12s ease, background 0.12s ease;
+  z-index: 25;
+  user-select: none;
+}
+
+.lot-corner-del-marker:hover {
+  background: #ef4444;
+  transform: scale(1.16);
+}
+
+.card-del-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  background: rgba(220, 38, 38, 0.2);
+  color: #fca5a5;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.card-del-btn:hover {
+  background: #dc2626;
+  color: #fff;
+  border-color: #fff;
+}
+
 .preset-btn:hover {
   background: rgba(34, 197, 94, 0.14);
   border-color: rgba(34, 197, 94, 0.4);
