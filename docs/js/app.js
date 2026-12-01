@@ -38,6 +38,7 @@ const SPONSORS_RIO_CUARTO = {
 const state = {
   deptoGeojson: null,
   localidades: [],
+  initialPresets: [],
   fields: [],
   activeField: null,
   activeCutIdx: 1,       // 0-based: arrancamos en Febrero (Corte 2, índice 1 = pleno verano!)
@@ -131,7 +132,9 @@ async function initDataAndMaps() {
   state.deptoGeojson = await deptoRes.json();
   state.localidades = await locRes.json();
   const manifest = await manRes.json();
-  state.fields = manifest.presets || [];
+  // Arrancar con UN SOLO lote de ejemplo limpio
+  state.initialPresets = manifest.presets && manifest.presets.length > 0 ? [manifest.presets[0]] : [];
+  state.fields = [...state.initialPresets];
 
   mapMain = new window.maplibregl.Map({
     container: "map-main",
@@ -283,9 +286,35 @@ function updateRasterOnMap(map, sourceId, layerId, url, coords, opacity) {
   }
 }
 
+function clearActiveMapVisuals() {
+  [
+    [mapMain, "sat-main-lyr", "sat-main-src"],
+    [mapCompare, "sat-comp-lyr", "sat-comp-src"]
+  ].forEach(([m, lyr, src]) => {
+    if (!m) return;
+    if (m.getLayer(lyr)) m.removeLayer(lyr);
+    if (m.getSource(src)) m.removeSource(src);
+  });
+  const emptyFc = { type: "FeatureCollection", features: [] };
+  mapMain?.getSource("active-lot-outline")?.setData(emptyFc);
+  mapCompare?.getSource("active-lot-outline")?.setData(emptyFc);
+}
+
 function refreshMapLayers() {
   const field = state.activeField;
-  if (!field || !field.cuts.length) return;
+  if (!field || !field.cuts.length) {
+    clearActiveMapVisuals();
+    document.getElementById("timeline-bar").innerHTML =
+      `<div style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:12.5px;padding:10px">Mapa limpio sin polígonos activos. Hacé clic en <strong>"✏️ Dibujar mi lote (≤ 500 ha)"</strong> para trazar tu campo.</div>`;
+    document.getElementById("lot-name").textContent = "Sin lote seleccionado";
+    document.getElementById("lot-zone").textContent = "Dibujá un polígono nuevo o restaurá los ejemplos";
+    document.getElementById("lot-ha-pill").textContent = "0 ha";
+    document.getElementById("ha-alto").textContent = "-- ha";
+    document.getElementById("ha-medio").textContent = "-- ha";
+    document.getElementById("ha-bajo").textContent = "-- ha";
+    document.getElementById("anomalies-wrap").innerHTML = "";
+    return;
+  }
 
   const mainCut = field.cuts[state.activeCutIdx] || field.cuts[0];
   const mainUrl = getRasterUrlForCut(mainCut);
@@ -506,13 +535,68 @@ async function fetchWeatherForField(field) {
   }
 }
 
+function deleteField(fieldId) {
+  state.fields = state.fields.filter((f) => f.id !== fieldId);
+  if (state.activeField?.id === fieldId) {
+    state.activeField = state.fields[0] || null;
+  }
+  renderPresetButtons();
+  if (state.activeField) {
+    selectField(state.activeField.id, false);
+  } else {
+    if (state.isSwipe) toggleSwipeMode(false);
+    refreshMapLayers();
+  }
+  showToast("🗑️ Polígono eliminado del visor.");
+}
+
+function clearAllFields() {
+  if (state.isSwipe) toggleSwipeMode(false);
+  state.fields = [];
+  state.activeField = null;
+  renderPresetButtons();
+  refreshMapLayers();
+  showToast("🧹 Todos los polígonos fueron borrados. El mapa quedó limpio para dibujar tu lote.");
+}
+
+function restorePresets() {
+  state.fields = [...state.initialPresets];
+  renderPresetButtons();
+  if (state.fields.length > 0) {
+    selectField(state.fields[0].id, true);
+  }
+  showToast("🌾 Se restauró el lote de ejemplo.");
+}
+
 function renderPresetButtons() {
   const bar = document.getElementById("preset-bar");
   bar.innerHTML = "";
+  if (state.fields.length === 0) {
+    const restoreBtn = document.createElement("button");
+    restoreBtn.className = "preset-btn";
+    restoreBtn.textContent = "🔄 Restaurar lote de ejemplo";
+    restoreBtn.addEventListener("click", restorePresets);
+    bar.appendChild(restoreBtn);
+    return;
+  }
   state.fields.forEach((f) => {
     const btn = document.createElement("button");
     btn.className = "preset-btn" + (state.activeField?.id === f.id ? " active" : "");
-    btn.textContent = `${f.is_custom ? "📌" : "🌾"} ${f.name} (${f.area_ha} ha)`;
+
+    const lbl = document.createElement("span");
+    lbl.textContent = `${f.is_custom ? "📌" : "🌾"} ${f.name} (${f.area_ha} ha)`;
+
+    const del = document.createElement("span");
+    del.className = "preset-del";
+    del.title = "Borrar este polígono";
+    del.textContent = "✕";
+    del.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      deleteField(f.id);
+    });
+
+    btn.appendChild(lbl);
+    btn.appendChild(del);
     btn.addEventListener("click", () => selectField(f.id, true));
     bar.appendChild(btn);
   });
@@ -685,12 +769,14 @@ function refreshDrawPreview() {
 
 function startDrawingMode() {
   if (state.isSwipe) toggleSwipeMode(false);
+  // Ocultar temporalmente el polígono anterior para dejar el mapa limpio al dibujar
+  clearActiveMapVisuals();
   state.drawing = true;
   state.drawPts = [];
   mapMain.getCanvas().style.cursor = "crosshair";
   document.getElementById("draw-hud").style.display = "flex";
   refreshDrawPreview();
-  showToast("✏️ Hacé clic en las esquinas de cualquier lote dentro del Departamento Río Cuarto (máx. 500 ha gratis).");
+  showToast("✏️ Mapa limpio: hacé clic en las esquinas de tu lote dentro del Dpto. Río Cuarto (máx. 500 ha).");
 }
 
 function cancelDrawingMode() {
@@ -699,6 +785,9 @@ function cancelDrawingMode() {
   mapMain.getCanvas().style.cursor = "";
   document.getElementById("draw-hud").style.display = "none";
   mapMain.getSource("draw-preview")?.setData({ type: "FeatureCollection", features: [] });
+  if (state.activeField) {
+    refreshMapLayers();
+  }
 }
 
 function checkAntiBotGuards(polyFeat, areaHa) {
@@ -884,7 +973,12 @@ function setupUIEvents() {
   document.getElementById("btn-cancel-draw").addEventListener("click", cancelDrawingMode);
   document.getElementById("btn-run-draw").addEventListener("click", () => {
     const polyFeat = getDrawnPolygonFeature();
-    if (polyFeat) executePolygonAnalysis(polyFeat, null);
+    const customInput = document.getElementById("draw-lot-name");
+    const typedName = customInput ? customInput.value.trim() : "";
+    if (polyFeat) {
+      if (customInput) customInput.value = "";
+      executePolygonAnalysis(polyFeat, typedName || null);
+    }
   });
 
   // Importar archivo KML / GeoJSON
@@ -948,7 +1042,8 @@ function setupUIEvents() {
     });
   });
 
-  // Botón ver departamento entero
+  // Botón ver departamento entero y limpiar lotes
+  document.getElementById("btn-clear-all").addEventListener("click", clearAllFields);
   document.getElementById("btn-zoom-depto").addEventListener("click", () => {
     const bbox = window.turf.bbox(state.deptoGeojson);
     mapMain.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 30, duration: 1000 });

@@ -23,6 +23,7 @@
 
     <div class="top-actions">
       <button id="btn-zoom-depto" class="btn btn-outline" title="Ver todo el Departamento Río Cuarto">🗺️ Dpto. Entero</button>
+      <button id="btn-clear-all" class="btn btn-outline" title="Borrar todos los polígonos cargados y limpiar el mapa">🗑️ Limpiar lotes</button>
       <button id="btn-draw-lot" class="btn btn-primary">✏️ Dibujar mi lote (≤ 500 ha)</button>
       <button id="btn-import-file" class="btn btn-outline">📂 Subir KML / GeoJSON</button>
       <input id="file-import-input" type="file" accept=".kml,.geojson,.json" style="display:none" />
@@ -72,6 +73,7 @@
             <div style="font-size:11px;color:#94a3b8;font-weight:700">MODO DIBUJO • DEPARTAMENTO RÍO CUARTO</div>
             <div id="draw-ha-text" class="ha-counter">Marcá al menos 3 esquinas...</div>
           </div>
+          <input id="draw-lot-name" type="text" placeholder="Nombre del lote (opcional)" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:7px 10px;border-radius:7px;font-size:12.5px;width:175px" />
           <button id="btn-undo-pt" class="btn btn-outline">↩ Deshacer punto</button>
           <button id="btn-run-draw" class="btn btn-primary" disabled>🛰️ Analizar 6 Fechas en Vivo</button>
           <button id="btn-cancel-draw" class="btn btn-outline">✖ Cancelar</button>
