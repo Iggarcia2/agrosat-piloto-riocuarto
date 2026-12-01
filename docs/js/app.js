@@ -746,7 +746,103 @@ function toggleSwipeMode(forceVal) {
   refreshMapLayers();
 }
 
-/* ==================== DIBUJO INTERACTIVO + REGLAS 500 HA & ANTI-IA ==================== */
+/* ==================== DIBUJO INTERACTIVO + NODOS ARRASTRABLES + LUPA DE VÉRTICE ==================== */
+let mapLoupe = null;
+let loupeLoaded = false;
+let vertexLoupeEnabled = true;
+let drawVertexMarkers = [];
+let isDraggingVertex = false;
+let hoveredVertexIdx = -1;
+let suppressMapClickUntil = 0;
+
+function ensureLoupeMap() {
+  if (mapLoupe) return;
+  mapLoupe = new window.maplibregl.Map({
+    container: "map-loupe",
+    style: createBaseStyle(),
+    center: mapMain.getCenter(),
+    zoom: Math.min(18.2, mapMain.getZoom() + 2.4),
+    interactive: false,
+    attributionControl: false
+  });
+  mapLoupe.on("load", () => {
+    loupeLoaded = true;
+    mapLoupe.addSource("loupe-draw-preview", {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] }
+    });
+    mapLoupe.addLayer({
+      id: "loupe-draw-fill",
+      type: "fill",
+      source: "loupe-draw-preview",
+      filter: ["==", "$type", "Polygon"],
+      paint: {
+        "fill-color": ["case", ["get", "overLimit"], "#ef4444", "#22c55e"],
+        "fill-opacity": 0.2
+      }
+    });
+    mapLoupe.addLayer({
+      id: "loupe-draw-line",
+      type: "line",
+      source: "loupe-draw-preview",
+      paint: {
+        "line-color": ["case", ["get", "overLimit"], "#f87171", "#4ade80"],
+        "line-width": 2.2,
+        "line-dasharray": [2, 2]
+      }
+    });
+    updateDrawGeometryOnly();
+  });
+}
+
+function hideVertexLoupe() {
+  const el = document.getElementById("vertex-loupe");
+  if (el) el.style.display = "none";
+}
+
+function showVertexLoupe(clientX, clientY, lngLat, badgeText = "LUPA ×3", snapped = false) {
+  const loupeEl = document.getElementById("vertex-loupe");
+  if (!loupeEl || !state.drawing || !vertexLoupeEnabled) {
+    hideVertexLoupe();
+    return;
+  }
+  ensureLoupeMap();
+
+  const wrapRect = document.getElementById("maps-wrapper").getBoundingClientRect();
+  const relX = clientX - wrapRect.left;
+  const relY = clientY - wrapRect.top;
+  const size = 168;
+
+  // Ubicar la lupa arriba a la derecha del cursor, invirtiendo de lado si choca con los bordes
+  let left = relX + 26;
+  let top = relY - size - 20;
+  if (left + size + 12 > wrapRect.width) left = relX - size - 26;
+  if (top < 62) top = relY + 26;
+  left = Math.max(8, Math.min(wrapRect.width - size - 8, left));
+  top = Math.max(8, Math.min(wrapRect.height - size - 8, top));
+
+  const wasHidden = loupeEl.style.display === "none" || !loupeEl.style.display;
+  loupeEl.style.display = "block";
+  loupeEl.style.left = `${left}px`;
+  loupeEl.style.top = `${top}px`;
+  loupeEl.classList.toggle("snapped-node", snapped);
+
+  const badgeEl = document.getElementById("loupe-badge");
+  if (badgeEl) badgeEl.textContent = badgeText;
+
+  if (wasHidden) mapLoupe.resize();
+  const targetZoom = Math.min(18.2, Math.max(15.3, mapMain.getZoom() + 2.45));
+  mapLoupe.jumpTo({
+    center: [lngLat.lng, lngLat.lat],
+    zoom: targetZoom
+  });
+}
+
+function clearDrawVertexMarkers() {
+  drawVertexMarkers.forEach((m) => m.remove());
+  drawVertexMarkers = [];
+}
+
 function setupDrawingHandlers() {
   mapMain.addSource("draw-preview", {
     type: "geojson",
@@ -756,6 +852,7 @@ function setupDrawingHandlers() {
     id: "draw-preview-fill",
     type: "fill",
     source: "draw-preview",
+    filter: ["==", "$type", "Polygon"],
     paint: {
       "fill-color": ["case", ["get", "overLimit"], "#ef4444", "#22c55e"],
       "fill-opacity": 0.28
@@ -771,21 +868,26 @@ function setupDrawingHandlers() {
       "line-dasharray": [2, 2]
     }
   });
-  mapMain.addLayer({
-    id: "draw-preview-pts",
-    type: "circle",
-    source: "draw-preview",
-    filter: ["==", "$type", "Point"],
-    paint: {
-      "circle-radius": 5,
-      "circle-color": "#ffffff",
-      "circle-stroke-width": 2,
-      "circle-stroke-color": "#16a34a"
+
+  mapMain.on("mousemove", (e) => {
+    if (!state.drawing || isDraggingVertex || hoveredVertexIdx !== -1) return;
+    if (e.originalEvent) {
+      showVertexLoupe(
+        e.originalEvent.clientX,
+        e.originalEvent.clientY,
+        e.lngLat,
+        "PUNTERO • LUPA ×3",
+        false
+      );
     }
   });
 
+  mapMain.getContainer().addEventListener("mouseleave", () => {
+    if (!isDraggingVertex) hideVertexLoupe();
+  });
+
   mapMain.on("click", (e) => {
-    if (!state.drawing) return;
+    if (!state.drawing || isDraggingVertex || Date.now() < suppressMapClickUntil) return;
     const pt = [e.lngLat.lng, e.lngLat.lat];
     const deptoFeat = state.deptoGeojson.features[0];
     if (!window.turf.booleanPointInPolygon(window.turf.point(pt), deptoFeat)) {
@@ -807,13 +909,8 @@ function getDrawnPolygonFeature() {
   };
 }
 
-function refreshDrawPreview() {
-  const feats = state.drawPts.map((c) => ({
-    type: "Feature",
-    properties: {},
-    geometry: { type: "Point", coordinates: c }
-  }));
-
+function updateDrawGeometryOnly() {
+  const feats = [];
   const hud = document.getElementById("draw-hud");
   const countEl = document.getElementById("draw-ha-text");
   const analyzeBtn = document.getElementById("btn-run-draw");
@@ -835,37 +932,142 @@ function refreshDrawPreview() {
     }
     analyzeBtn.disabled = false;
   } else {
+    if (state.drawPts.length === 2) {
+      feats.push({
+        type: "Feature",
+        properties: { overLimit: false },
+        geometry: { type: "LineString", coordinates: state.drawPts }
+      });
+    }
     hud.classList.remove("over-limit");
     countEl.textContent = `Marcá al menos 3 esquinas del lote (${state.drawPts.length}/3)...`;
     analyzeBtn.textContent = "🛰️ Analizar 6 Fechas en Vivo";
     analyzeBtn.disabled = true;
   }
 
-  mapMain.getSource("draw-preview")?.setData({
-    type: "FeatureCollection",
-    features: feats
+  const fc = { type: "FeatureCollection", features: feats };
+  mapMain.getSource("draw-preview")?.setData(fc);
+  if (loupeLoaded && mapLoupe) {
+    mapLoupe.getSource("loupe-draw-preview")?.setData(fc);
+  }
+}
+
+function refreshDrawPreview() {
+  updateDrawGeometryOnly();
+  clearDrawVertexMarkers();
+  if (!state.drawing) return;
+
+  const deptoFeat = state.deptoGeojson.features[0];
+
+  state.drawPts.forEach((pt, idx) => {
+    const el = document.createElement("div");
+    el.className = "draw-vertex-handle";
+    el.title = `Vértice #${idx + 1}: arrastrá para mover • clic derecho para borrar`;
+
+    const marker = new window.maplibregl.Marker({
+      element: el,
+      draggable: true,
+      anchor: "center"
+    })
+      .setLngLat(pt)
+      .addTo(mapMain);
+
+    el.addEventListener("mouseenter", () => {
+      if (isDraggingVertex) return;
+      hoveredVertexIdx = idx;
+      const cur = state.drawPts[idx];
+      const scr = mapMain.project(cur);
+      const rect = mapMain.getContainer().getBoundingClientRect();
+      showVertexLoupe(
+        rect.left + scr.x,
+        rect.top + scr.y,
+        { lng: cur[0], lat: cur[1] },
+        `NODO #${idx + 1} • ARRASTRÁ`,
+        true
+      );
+    });
+
+    el.addEventListener("mouseleave", () => {
+      if (!isDraggingVertex) hoveredVertexIdx = -1;
+    });
+
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+    });
+
+    el.addEventListener("contextmenu", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      hoveredVertexIdx = -1;
+      state.drawPts.splice(idx, 1);
+      refreshDrawPreview();
+      showToast(`↩ Se quitó el vértice #${idx + 1}.`);
+    });
+
+    marker.on("dragstart", () => {
+      isDraggingVertex = true;
+      hoveredVertexIdx = idx;
+      el.classList.add("dragging");
+    });
+
+    marker.on("drag", () => {
+      const pos = marker.getLngLat();
+      if (!window.turf.booleanPointInPolygon(window.turf.point([pos.lng, pos.lat]), deptoFeat)) {
+        marker.setLngLat(state.drawPts[idx]);
+        return;
+      }
+      state.drawPts[idx] = [pos.lng, pos.lat];
+      updateDrawGeometryOnly();
+
+      const scr = mapMain.project(pos);
+      const rect = mapMain.getContainer().getBoundingClientRect();
+      showVertexLoupe(
+        rect.left + scr.x,
+        rect.top + scr.y,
+        pos,
+        `AJUSTANDO VÉRTICE #${idx + 1}`,
+        true
+      );
+    });
+
+    marker.on("dragend", () => {
+      isDraggingVertex = false;
+      hoveredVertexIdx = -1;
+      suppressMapClickUntil = Date.now() + 220;
+      el.classList.remove("dragging");
+    });
+
+    drawVertexMarkers.push(marker);
   });
 }
 
 function startDrawingMode() {
   if (state.isSwipe) toggleSwipeMode(false);
-  // Ocultar temporalmente el polígono anterior y sus marcadores para dejar el mapa limpio al dibujar
   state.drawing = true;
   clearLotCornerMarkers();
   clearActiveMapVisuals();
   state.drawPts = [];
+  ensureLoupeMap();
   mapMain.getCanvas().style.cursor = "crosshair";
   document.getElementById("draw-hud").style.display = "flex";
   refreshDrawPreview();
-  showToast("✏️ Mapa limpio: hacé clic en las esquinas de tu lote dentro del Dpto. Río Cuarto (máx. 500 ha).");
+  showToast("✏️ Marcá las esquinas de tu lote con la Lupa activa. Antes de analizar, podés arrastrar cualquier nodo para clavarlo en el esquinero.");
 }
 
 function cancelDrawingMode() {
   state.drawing = false;
+  isDraggingVertex = false;
+  hoveredVertexIdx = -1;
   state.drawPts = [];
+  clearDrawVertexMarkers();
+  hideVertexLoupe();
   mapMain.getCanvas().style.cursor = "";
   document.getElementById("draw-hud").style.display = "none";
-  mapMain.getSource("draw-preview")?.setData({ type: "FeatureCollection", features: [] });
+  const emptyFc = { type: "FeatureCollection", features: [] };
+  mapMain.getSource("draw-preview")?.setData(emptyFc);
+  if (loupeLoaded && mapLoupe) {
+    mapLoupe.getSource("loupe-draw-preview")?.setData(emptyFc);
+  }
   refreshMapLayers();
 }
 
@@ -1043,8 +1245,15 @@ function setupUIEvents() {
     refreshMapLayers();
   });
 
-  // Dibujo de lote nuevo
+  // Dibujo de lote nuevo + Lupa de Vértice
   document.getElementById("btn-draw-lot").addEventListener("click", startDrawingMode);
+  const btnVL = document.getElementById("btn-vertex-loupe");
+  btnVL.addEventListener("click", () => {
+    vertexLoupeEnabled = !vertexLoupeEnabled;
+    btnVL.classList.toggle("active", vertexLoupeEnabled);
+    btnVL.textContent = vertexLoupeEnabled ? "🔎 Lupa Vértice: ON" : "🔎 Lupa Vértice: OFF";
+    if (!vertexLoupeEnabled) hideVertexLoupe();
+  });
   document.getElementById("btn-undo-pt").addEventListener("click", () => {
     state.drawPts.pop();
     refreshDrawPreview();

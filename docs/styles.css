@@ -173,6 +173,124 @@ body {
   border-color: #fff;
 }
 
+/* NODOS ARRASTRABLES DE VÉRTICE Y LUPA ÓPTICA CON CRUZ RETICULAR */
+.draw-vertex-handle {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #16a34a;
+  cursor: grab;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  transition: transform 0.1s ease, background 0.1s ease, border-color 0.1s ease;
+}
+
+.draw-vertex-handle:hover,
+.draw-vertex-handle.dragging {
+  transform: scale(1.42);
+  background: #fef08a;
+  border-color: #f59e0b;
+  cursor: grabbing;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.9);
+}
+
+.vertex-loupe {
+  position: absolute;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 42;
+  display: none;
+  border: 3px solid #4ade80;
+  background: #07120c;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(8, 22, 14, 0.95);
+}
+
+.vertex-loupe.snapped-node {
+  border-color: #facc15;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.9), 0 0 16px rgba(250, 204, 21, 0.65);
+}
+
+.loupe-map-inner {
+  position: absolute;
+  inset: 0;
+}
+
+.loupe-crosshair {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ch-line {
+  position: absolute;
+  background: #fde047;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.95);
+}
+
+.ch-left {
+  top: 50%;
+  left: 16px;
+  width: calc(50% - 22px);
+  height: 1.5px;
+  transform: translateY(-50%);
+}
+
+.ch-right {
+  top: 50%;
+  right: 16px;
+  width: calc(50% - 22px);
+  height: 1.5px;
+  transform: translateY(-50%);
+}
+
+.ch-top {
+  left: 50%;
+  top: 16px;
+  height: calc(50% - 22px);
+  width: 1.5px;
+  transform: translateX(-50%);
+}
+
+.ch-bottom {
+  left: 50%;
+  bottom: 16px;
+  height: calc(50% - 22px);
+  width: 1.5px;
+  transform: translateX(-50%);
+}
+
+.ch-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #fde047;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.95);
+}
+
+.loupe-badge {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: rgba(9, 20, 14, 0.88);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fef08a;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 .preset-btn:hover {
   background: rgba(34, 197, 94, 0.14);
   border-color: rgba(34, 197, 94, 0.4);
