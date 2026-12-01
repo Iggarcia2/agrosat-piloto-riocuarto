@@ -1,0 +1,90 @@
+[
+  {
+    "name": "Río Cuarto",
+    "coords": [
+      -64.3499,
+      -33.1307
+    ],
+    "role": "Cabecera Departamental"
+  },
+  {
+    "name": "Vicuña Mackenna",
+    "coords": [
+      -64.3914,
+      -33.9163
+    ],
+    "role": "Nodo Sur Ruta 7 / 35"
+  },
+  {
+    "name": "Adelia María",
+    "coords": [
+      -64.0218,
+      -33.6335
+    ],
+    "role": "Nodo Agrícola Sudeste"
+  },
+  {
+    "name": "Coronel Moldes",
+    "coords": [
+      -64.5971,
+      -33.6228
+    ],
+    "role": "Nodo Oeste"
+  },
+  {
+    "name": "Alcira Gigena",
+    "coords": [
+      -64.3375,
+      -32.7562
+    ],
+    "role": "Nodo Norte Ruta 36"
+  },
+  {
+    "name": "Sampacho",
+    "coords": [
+      -64.7222,
+      -33.3835
+    ],
+    "role": "Nodo Ruta 8"
+  },
+  {
+    "name": "Coronel Baigorria",
+    "coords": [
+      -64.3578,
+      -32.8511
+    ],
+    "role": "Corredor Ruta 36"
+  },
+  {
+    "name": "Las Acequias",
+    "coords": [
+      -63.9739,
+      -33.2797
+    ],
+    "role": "Zona Este"
+  },
+  {
+    "name": "Santa Catalina (Holmberg)",
+    "coords": [
+      -64.4394,
+      -33.2056
+    ],
+    "role": "Gran Río Cuarto"
+  },
+  {
+    "name": "San Basilio",
+    "coords": [
+      -64.3075,
+      -33.4958
+    ],
+    "role": "Zona Centro"
+  },
+  {
+    "name": "Berrotarán",
+    "coords": [
+      -64.3897,
+      -32.4525
+    ],
+    "role": "Extremo Norte Dpto."
+  }
+]
