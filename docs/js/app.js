@@ -16,21 +16,21 @@ const LAYER_META = {
 // Sponsors simulados hiper-segmentados para la Demo Departamento Río Cuarto
 const SPONSORS_RIO_CUARTO = {
   default: {
-    brand: "AgroSur Insumos & Semillas • Nodo Río Cuarto",
-    headline: "Híbridos de maíz y fiscalizadas de soja adaptadas al sur de Córdoba. Asesoramiento técnico en Ruta A005 y Ruta 35.",
-    ctaText: "Consultar condiciones de precampaña por WhatsApp",
+    brand: "AgroSur Insumos & Semillas • Río Cuarto",
+    headline: "Híbridos de maíz y fiscalizadas de soja adaptadas al sur de Córdoba. Atención técnica en Ruta A005 y Ruta 35.",
+    ctaText: "💬 Contactar asesor zonal",
     impressions: 1420
   },
   barbecho_malezas: {
-    brand: "FitoQuímica Río Cuarto • Protección de Cultivos",
-    headline: "Detectamos vegetación activa en barbecho. Programas de control pre-emergente para rama negra y yuyo colorado resistente.",
-    ctaText: "Pedir receta y cotización zonal por WhatsApp",
+    brand: "FitoQuímica Río Cuarto • Protección",
+    headline: "Vegetación activa detectada en barbecho. Programas pre-emergentes para rama negra y yuyo colorado.",
+    ctaText: "💬 Consultar receta en Río Cuarto",
     impressions: 890
   },
   estres_hidrico: {
-    brand: "Seguros Agrícolas del Sur • Agencia Río Cuarto",
-    headline: "Protegé la inversión de tu lote ante granizo, vientos fuertes y déficit hídrico estival con tasación satelital rápida.",
-    ctaText: "Cotizar seguro para las hectáreas de este lote",
+    brand: "Seguros Agrícolas del Sur • Río Cuarto",
+    headline: "Cobertura contra granizo, vientos y déficit hídrico estival con tasación satelital directa.",
+    ctaText: "🛡️ Cotizar seguro de este lote",
     impressions: 640
   }
 };
@@ -535,7 +535,8 @@ function updateSidebarUI(cut) {
   document.getElementById("sp-brand").textContent = state.currentSponsor.brand;
   document.getElementById("sp-text").textContent = state.currentSponsor.headline;
   document.getElementById("sp-cta-text").textContent = state.currentSponsor.ctaText;
-  document.getElementById("sp-imp-counter").textContent = `${state.currentSponsor.impressions.toLocaleString("es-AR")} vistas`;
+  const impEl = document.getElementById("sp-imp-counter");
+  if (impEl) impEl.textContent = `${state.currentSponsor.impressions.toLocaleString("es-AR")} vistas`;
 }
 
 async function fetchWeatherForField(field) {
