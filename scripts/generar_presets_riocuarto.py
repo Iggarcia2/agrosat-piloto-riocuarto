@@ -40,62 +40,8 @@ PRESETS_DIR.mkdir(parents=True, exist_ok=True)
 STAC_SEARCH_URL = "https://earth-search.aws.element84.com/v1/search"
 GEOD = Geod(ellps="WGS84")
 
-WINDOWS = [
-    {
-        "code": "W1_DIC_ENE",
-        "label": "Corte 1 • Dic/Ene",
-        "stage": "Cierre Maíz Temprano / Nacim. Soja",
-        "start": "2025-12-10",
-        "end": "2026-01-22",
-        "target": "2026-01-02",
-        "season": "verano_temprano"
-    },
-    {
-        "code": "W2_FEB",
-        "label": "Corte 2 • Febrero",
-        "stage": "Pleno Verano Crítico (Soja R3–R5 / Maíz Tardío)",
-        "start": "2026-01-26",
-        "end": "2026-03-06",
-        "target": "2026-02-15",
-        "season": "verano_critico"
-    },
-    {
-        "code": "W3_ABR",
-        "label": "Corte 3 • Abril",
-        "stage": "Madurez Fisiológica e Inicio de Cosecha",
-        "start": "2026-03-25",
-        "end": "2026-05-06",
-        "target": "2026-04-15",
-        "season": "cosecha"
-    },
-    {
-        "code": "W4_JUN",
-        "label": "Corte 4 • Junio",
-        "stage": "Post-Cosecha y Cobertura de Rastrojo",
-        "start": "2026-05-25",
-        "end": "2026-07-10",
-        "target": "2026-06-18",
-        "season": "barbecho"
-    },
-    {
-        "code": "W5_AGO_SEP",
-        "label": "Corte 5 • Ago/Sep",
-        "stage": "Barbecho Largo / Macollaje Cultivo Fina",
-        "start": "2026-08-05",
-        "end": "2026-09-24",
-        "target": "2026-08-30",
-        "season": "barbecho"
-    },
-    {
-        "code": "W6_OCT_NOV",
-        "label": "Corte 6 • Oct/Nov",
-        "stage": "Primavera / Implantación Nueva Campaña",
-        "start": "2026-10-12",
-        "end": "2026-11-30",
-        "target": "2026-11-10",
-        "season": "implantacion"
-    }
-]
+AGRO_CONFIG = json.loads((DATA_DIR / "agronomy_config.json").read_text(encoding="utf-8"))
+WINDOWS = AGRO_CONFIG["pheno_windows"]
 
 LOCALIDADES_RIO_CUARTO = [
     {"name": "Río Cuarto", "coords": [-64.3499, -33.1307], "role": "Cabecera Departamental"},
@@ -171,23 +117,9 @@ def fetch_riocuarto_boundary() -> Polygon:
     return simplified
 
 
-# Rampas de color RGB (suaves y contrastadas para uso agronómico)
-RAMP_VEG = [
-    (0.00, (165, 25, 28)),     # Rojo seco / suelo / bajo
-    (0.22, (218, 95, 35)),     # Naranja
-    (0.42, (244, 196, 48)),    # Amarillo transición
-    (0.62, (144, 205, 65)),    # Verde claro activo
-    (0.82, (38, 148, 56)),     # Verde cultivo sano
-    (1.00, (8, 88, 38))        # Verde esmeralda máximo vigor
-]
-
-RAMP_WATER = [
-    (0.00, (182, 84, 38)),     # Terracota déficit hídrico
-    (0.25, (232, 182, 88)),    # Arena / seco
-    (0.50, (198, 229, 212)),   # Hidratación media
-    (0.75, (58, 158, 208)),    # Buena agua foliar
-    (1.00, (12, 68, 148))      # Azul profundo alta humedad
-]
+# Rampas de color leídas desde agronomy_config.json (fuente única compartida con frontend JS)
+RAMP_VEG = [(pt[0], tuple(pt[1])) for pt in AGRO_CONFIG["ramps"]["veg"]]
+RAMP_WATER = [(pt[0], tuple(pt[1])) for pt in AGRO_CONFIG["ramps"]["water"]]
 
 
 def apply_colormap(arr: np.ndarray, valid_mask: np.ndarray, vmin: float, vmax: float, ramp) -> Image.Image:

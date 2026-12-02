@@ -6,7 +6,9 @@
   <title>Surcovista — Monitoreo satelital de lotes (Piloto Río Cuarto)</title>
   <link rel="icon" type="image/svg+xml" href="img/logo.svg" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="css/base.css?v=7" />
+  <link rel="stylesheet" href="css/map-tools.css?v=7" />
+  <link rel="stylesheet" href="css/panels-modals.css?v=7" />
 </head>
 <body>
   <!-- BARRA SUPERIOR -->
@@ -19,7 +21,7 @@
       </div>
     </div>
 
-    <!-- 3 LOTES REALES PRECARGADOS + LOTES DIBUJADOS -->
+    <!-- LOTES CARGADOS (EJEMPLO + DIBUJADOS) -->
     <div id="preset-bar" class="preset-bar"></div>
 
     <div class="top-actions">
@@ -27,7 +29,7 @@
       <button id="btn-clear-all" class="btn btn-outline" title="Borrar todos los polígonos cargados y limpiar el mapa">🗑️ Limpiar lotes</button>
       <button id="btn-draw-lot" class="btn btn-primary">✏️ Dibujar mi lote (≤ 500 ha)</button>
       <button id="btn-import-file" class="btn btn-outline">📂 Subir KML / GeoJSON</button>
-      <input id="file-import-input" type="file" accept=".kml,.geojson,.json" style="display:none" />
+      <input id="file-import-input" class="hidden-input" type="file" accept=".kml,.geojson,.json" />
       <button id="btn-open-report" class="btn btn-plus" title="Generar Informe Técnico PDF Multi-Lote con Ambientación y Carta de Suelos INTA">📄 Informe Ambientación (PDF)</button>
       <button id="btn-open-plus" class="btn btn-outline">⭐ Plan Plus</button>
     </div>
@@ -37,19 +39,16 @@
   <main class="workspace">
     <section class="map-stage">
       <div id="maps-wrapper" class="maps-wrapper">
-        <!-- Mapa Principal (Derecha / Completo) -->
         <div id="map-main" class="map-instance"></div>
-        <!-- Mapa Comparador Izquierdo (Cortina Antes vs. Ahora) -->
         <div id="map-compare" class="map-instance"></div>
 
-        <!-- Divisor arrastrable de la Cortina -->
         <div id="swipe-divider" class="swipe-divider">
           <div class="swipe-handle">↔</div>
         </div>
         <div id="swipe-tag-left" class="swipe-tag">◀ ANTES</div>
         <div id="swipe-tag-right" class="swipe-tag">AHORA ▶</div>
 
-        <!-- Controles Flotantes de Índices y Herramientas -->
+        <!-- Controles flotantes de índices y herramientas -->
         <div class="layer-dock">
           <div class="dock-group">
             <button class="layer-pill" data-layer="rgb">📷 Vista Real</button>
@@ -69,7 +68,7 @@
           </div>
         </div>
 
-        <!-- Lupa Óptica de Precisión con Cruz Reticular para Vértices -->
+        <!-- Lupa óptica de precisión con cruz reticular para vértices -->
         <div id="vertex-loupe" class="vertex-loupe">
           <div id="map-loupe" class="loupe-map-inner"></div>
           <div class="loupe-crosshair">
@@ -82,24 +81,24 @@
           <div id="loupe-badge" class="loupe-badge">LUPA ×3</div>
         </div>
 
-        <!-- HUD de Dibujo con Tope de 500 ha en Vivo -->
+        <!-- HUD de dibujo con tope de 500 ha en vivo -->
         <div id="draw-hud" class="draw-hud">
           <div>
-            <div style="font-size:11px;color:#94a3b8;font-weight:700">MODO DIBUJO • ARRASTRÁ CUALQUIER NODO PARA AJUSTARLO</div>
+            <div class="draw-hud-title">MODO DIBUJO • ARRASTRÁ CUALQUIER NODO PARA AJUSTARLO</div>
             <div id="draw-ha-text" class="ha-counter">Marcá al menos 3 esquinas...</div>
           </div>
-          <input id="draw-lot-name" type="text" placeholder="Nombre del lote (opcional)" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:7px 10px;border-radius:7px;font-size:12.5px;width:170px" />
+          <input id="draw-lot-name" class="draw-name-input" type="text" placeholder="Nombre del lote (opcional)" />
           <button id="btn-vertex-loupe" class="toggle-chip active" title="Activar/ocultar lupa de precisión en el cursor">🔎 Lupa Vértice: ON</button>
           <button id="btn-undo-pt" class="btn btn-outline">↩ Deshacer</button>
           <button id="btn-run-draw" class="btn btn-primary" disabled>🛰️ Analizar 6 Fechas en Vivo</button>
           <button id="btn-cancel-draw" class="btn btn-outline">✖ Cancelar</button>
         </div>
 
-        <!-- Leyenda Dinámica de Rampa -->
+        <!-- Leyenda dinámica de rampa -->
         <div class="map-legend">
           <div class="legend-title">
             <span id="legend-title-text">Vigor y Malezas (NDVI)</span>
-            <span id="legend-mode-badge" style="color:#86efac">Lupa P₅–P₉₅</span>
+            <span id="legend-mode-badge" class="legend-mode-badge">Lupa P₅–P₉₅</span>
           </div>
           <div id="legend-gradient" class="legend-gradient"></div>
           <div class="legend-labels">
@@ -115,51 +114,49 @@
 
     <!-- PANEL LATERAL DERECHO -->
     <aside class="sidebar">
-      <!-- 1. Semáforo en Hectáreas -->
+      <!-- 1. Semáforo en hectáreas -->
       <div class="panel-card">
         <div class="card-header">
           <div>
             <div class="card-kicker">Diagnóstico Satelital (10 m)</div>
             <div id="lot-name" class="card-title">Cargando lote...</div>
           </div>
-          <div style="display:flex;align-items:center;gap:6px">
+          <div class="card-actions-inline">
             <span id="lot-ha-pill" class="ha-pill">-- ha</span>
             <button id="btn-del-active-card" class="card-del-btn" title="Borrar este lote">✕</button>
           </div>
         </div>
         <div id="lot-zone" class="meta-line">Departamento Río Cuarto</div>
 
-        <div id="sem-index-label" style="font-size:12px;font-weight:700;color:#bbf7d0">
-          Semáforo de Superficie
-        </div>
+        <div id="sem-index-label" class="sem-index-label">Semáforo de Superficie</div>
         <div class="sem-stacked">
-          <div id="bar-alto" style="background:#22c55e;width:50%"></div>
-          <div id="bar-medio" style="background:#eab308;width:35%"></div>
-          <div id="bar-bajo" style="background:#ef4444;width:15%"></div>
+          <div id="bar-alto" class="sem-bar-alto"></div>
+          <div id="bar-medio" class="sem-bar-medio"></div>
+          <div id="bar-bajo" class="sem-bar-bajo"></div>
         </div>
 
         <div class="sem-grid">
           <div class="sem-box">
             <div class="sem-lbl">🟢 ALTO</div>
-            <div id="ha-alto" class="sem-val" style="color:#4ade80">-- ha</div>
+            <div id="ha-alto" class="sem-val sem-val-alto">-- ha</div>
             <div id="pct-alto" class="sem-pct">--%</div>
           </div>
           <div class="sem-box">
             <div class="sem-lbl">🟡 MEDIO</div>
-            <div id="ha-medio" class="sem-val" style="color:#facc15">-- ha</div>
+            <div id="ha-medio" class="sem-val sem-val-medio">-- ha</div>
             <div id="pct-medio" class="sem-pct">--%</div>
           </div>
           <div class="sem-box">
             <div class="sem-lbl">🔴 REVISAR</div>
-            <div id="ha-bajo" class="sem-val" style="color:#f87171">-- ha</div>
+            <div id="ha-bajo" class="sem-val sem-val-bajo">-- ha</div>
             <div id="pct-bajo" class="sem-pct">--%</div>
           </div>
         </div>
 
         <div id="anomalies-wrap"></div>
 
-        <div style="margin-top:11px;display:flex;flex-direction:column;gap:7px">
-          <button id="btn-sidebar-report" class="btn btn-plus" style="width:100%;justify-content:center;padding:9px 12px;white-space:normal">
+        <div class="sidebar-actions">
+          <button id="btn-sidebar-report" class="btn btn-plus btn-block">
             📄 Informe Ambientación Multi-Lote (PDF Pago)
           </button>
           <button id="btn-whatsapp-card" class="btn wa-btn">
@@ -168,21 +165,19 @@
         </div>
       </div>
 
-      <!-- 2. Clima y Semáforo Delta-T de Pulverización en el Lote -->
+      <!-- 2. Clima y semáforo Delta-T de pulverización -->
       <div class="panel-card">
         <div class="card-kicker">Agrometeorología en el Lote (Open-Meteo)</div>
-        <div class="card-title" style="font-size:14.5px;margin-top:2px">
-          🌧️ Pluviómetro Virtual y Pulverización
-        </div>
+        <div class="card-title card-title-sm">🌧️ Pluviómetro Virtual y Pulverización</div>
         <div id="weather-content"></div>
       </div>
 
-      <!-- 3. Espacio Publicitario Geo-Contextual B2B Río Cuarto -->
+      <!-- 3. Espacio publicitario geo-contextual B2B Río Cuarto -->
       <div class="sponsor-card">
         <div class="sp-tag">
           <span>ESPACIO PATROCINADO • RÍO CUARTO</span>
         </div>
-        <div id="sp-brand" class="sp-brand">AgroSur Insumos & Semillas</div>
+        <div id="sp-brand" class="sp-brand">AgroSur Insumos &amp; Semillas</div>
         <div id="sp-text" class="sp-text">
           Híbridos de maíz y fiscalizadas de soja adaptadas al sur de Córdoba.
         </div>
@@ -197,69 +192,58 @@
   <div id="loader-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="card-kicker">Procesamiento Satelital en Vivo (AWS Sentinel-2 COG)</div>
-      <h3 style="font-size:20px;margin:6px 0;color:#fff">
-        🛰️ Buscando las 6 mejores fotos sin nubes de tu lote...
-      </h3>
-      <p id="loader-step-text" style="font-size:13px;color:#cbd5e1">
-        Consultando catálogo STAC sobre Departamento Río Cuarto...
-      </p>
+      <h3 class="modal-title">🛰️ Buscando las 6 mejores fotos sin nubes de tu lote...</h3>
+      <p id="loader-step-text" class="modal-text">Consultando catálogo STAC sobre Departamento Río Cuarto...</p>
       <div class="progress-track">
         <div id="loader-progress" class="progress-fill"></div>
       </div>
 
-      <!-- Anuncio de Espera (Modelo Ad-Supported) -->
-      <div class="sponsor-card" style="margin-top:14px">
+      <div class="sponsor-card sponsor-card-spaced">
         <div class="sp-tag">
           <span>MIENTRAS PROCESAMOS TU LOTE • PRESENTADO POR:</span>
         </div>
-        <div class="sp-brand">Concesionario & Servicio Agrícola Ruta 8 — Río Cuarto</div>
-        <div class="sp-text" style="margin-bottom:4px">
+        <div class="sp-brand">Concesionario &amp; Servicio Agrícola Ruta 8 — Río Cuarto</div>
+        <div class="sp-text sp-text-tight">
           Monitoreo gratuito financiado por empresas líderes del agro de Río Cuarto. Revisión de precampaña en sembradoras y pulverizadoras con 15% OFF.
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL PLAN PLUS (> 500 ha / Carga Masiva / Semanal) -->
+  <!-- MODAL PLAN PLUS (> 500 ha / carga masiva / semanal) -->
   <div id="plus-modal" class="modal-backdrop">
     <div class="modal-box">
-      <div class="card-kicker" style="color:#fde047">⭐ DESBLOQUEÁ COMODIDAD Y ESCALA</div>
-      <h3 style="font-size:21px;margin:6px 0 8px;color:#fff">
-        Plan Plus — Campos Grandes y Asesores
-      </h3>
-      <p id="plus-dynamic-msg" style="display:none;background:rgba(239,68,68,0.18);border:1px solid #f87171;padding:9px 11px;border-radius:8px;font-size:12.5px;color:#fecaca;margin-bottom:10px"></p>
-      <p style="font-size:13px;color:#cbd5e1;margin-bottom:12px">
+      <div class="card-kicker kicker-gold">⭐ DESBLOQUEÁ COMODIDAD Y ESCALA</div>
+      <h3 class="modal-title-lg">Plan Plus — Campos Grandes y Asesores</h3>
+      <p id="plus-dynamic-msg" class="plus-dynamic-msg"></p>
+      <p class="modal-text-mb">
         En el <strong>Plan Gratuito</strong> podés analizar todos los lotes de hasta <strong>500 ha</strong> que quieras cargándolos de a uno. Con el <strong>Plan Plus</strong> sumás:
       </p>
-      <ul style="font-size:13px;color:#e2e8f0;line-height:1.65;padding-left:18px;margin-bottom:16px">
+      <ul class="plus-list">
         <li><strong>Sin tope de 500 ha:</strong> dibujá estancias enteras de 2.000 a 15.000 ha de un solo trazo.</li>
         <li><strong>Subida masiva en 1 clic:</strong> importá archivos KML/Shapefile con 30 o 50 lotes juntos.</li>
         <li><strong>Actualización Semanal En Vivo:</strong> hasta 50+ fotos al año (cada 5–7 días sin nubes) en vez de 6 anuales.</li>
         <li><strong>Sin espera de 75 s ni publicidad:</strong> fichas PDF/WhatsApp con el logo de tu propia administración o agronomía.</li>
       </ul>
-      <div style="display:flex;gap:10px;justify-content:flex-end">
+      <div class="modal-actions">
         <button id="btn-close-plus" class="btn btn-outline">Seguir gratis (≤ 500 ha)</button>
-        <button class="btn btn-plus" onclick="document.getElementById('plus-modal').style.display='none';alert('Demo Piloto Río Cuarto: En producción este botón abre Mercado Pago (Pase Campo Grande o Abono Asesor).')">
-          Simular Activación con Mercado Pago
-        </button>
+        <button id="btn-sim-plus" class="btn btn-plus">Simular Activación con Mercado Pago</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL CONFIGURADOR + SIMULACIÓN DE PAGO: INFORME MULTI-LOTE DE AMBIENTACIÓN -->
+  <!-- MODAL CONFIGURADOR + SIMULACIÓN DE PAGO: INFORME MULTI-LOTE -->
   <div id="report-modal" class="modal-backdrop">
-    <div class="modal-box" style="max-width:650px;max-height:92vh;overflow-y:auto">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+    <div class="modal-box modal-box-report">
+      <div class="report-head">
         <div>
-          <div class="card-kicker" style="color:#fde047">📄 SERVICIO TÉCNICO PREMIUM (MODO TEST HABILITADO)</div>
-          <h3 style="font-size:20px;margin:4px 0 6px;color:#fff">
-            Informe de Ambientación Multi-Lote y Suelos INTA (PDF)
-          </h3>
+          <div class="card-kicker kicker-gold">📄 SERVICIO TÉCNICO PREMIUM (MODO TEST HABILITADO)</div>
+          <h3 class="report-title">Informe de Ambientación Multi-Lote y Suelos INTA (PDF)</h3>
         </div>
         <button id="btn-close-report" class="card-del-btn" title="Cerrar">✕</button>
       </div>
 
-      <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:12px;line-height:1.45">
+      <p class="report-intro">
         Genera un dossier profesional <strong>A4 Horizontal</strong> con portada consolidada del campo, tabla de hectáreas por ambiente (Baja, Media y Alta productividad) y una lámina dedicada por cada lote con <strong>zonificación suavizada, Carta de Suelos Oficial 1:50.000 INTA/IDECOR y curva de evolución NDVI</strong>.
       </p>
 
@@ -278,36 +262,32 @@
         </div>
         <div>
           <label class="r-lbl">Contacto (Correo / Teléfono)</label>
-          <input id="rep-contact" class="r-input" type="text" placeholder="Ej: asesoria@campo.com • 358-4000000" value="Río Cuarto, Córdoba • Datos Sentinel-2 & INTA" />
+          <input id="rep-contact" class="r-input" type="text" placeholder="Ej: asesoria@campo.com • 358-4000000" value="Río Cuarto, Córdoba • Datos Sentinel-2 &amp; INTA" />
         </div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px;gap:8px;flex-wrap:wrap">
-        <span class="r-lbl" style="margin:0">Seleccioná los lotes a incluir y su rotación:</span>
-        <button id="btn-load-demo-multi" class="btn btn-outline" style="padding:5px 10px;font-size:11.5px">
+      <div class="report-lots-head">
+        <span class="r-lbl r-lbl-flat">Seleccioná los lotes a incluir y su rotación:</span>
+        <button id="btn-load-demo-multi" class="btn btn-outline btn-xs">
           ➕ Sumar los otros 2 lotes de ejemplo (para probar multi-lote)
         </button>
       </div>
 
       <div id="rep-lots-list" class="rep-lots-list"></div>
 
-      <!-- Caja de Checkout / Simulación de Pago -->
+      <!-- Checkout / simulación de pago -->
       <div class="checkout-sim-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div class="checkout-head">
           <div>
-            <div style="font-size:10.5px;font-weight:800;color:#fde047;letter-spacing:0.5px">PASARELA DE PAGO (SIMULACIÓN DE PRUEBA)</div>
-            <div id="rep-price-summary" style="font-size:16px;font-weight:900;color:#fff;margin-top:2px">
-              1 lote (347,7 ha) — Arancel Informe: ARS $16.500
-            </div>
-            <div style="font-size:11.5px;color:#94a3b8">
+            <div class="checkout-kicker">PASARELA DE PAGO (SIMULACIÓN DE PRUEBA)</div>
+            <div id="rep-price-summary" class="checkout-price">1 lote (347,7 ha) — Arancel Informe: ARS $16.500</div>
+            <div class="checkout-note">
               Modo evaluación activo: no realiza ningún cargo real y te descarga el PDF completo para testearlo.
             </div>
           </div>
-          <button id="btn-pay-and-generate" class="btn btn-plus" style="padding:11px 16px;font-size:13px">
-            💳 Simular Pago y Descargar PDF
-          </button>
+          <button id="btn-pay-and-generate" class="btn btn-plus btn-pay">💳 Simular Pago y Descargar PDF</button>
         </div>
-        <div id="rep-status-msg" style="display:none;margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(34,197,94,0.18);border:1px solid #4ade80;color:#bbf7d0;font-size:12.5px;font-weight:700"></div>
+        <div id="rep-status-msg"></div>
       </div>
     </div>
   </div>
@@ -320,6 +300,6 @@
   <script src="https://cdn.jsdelivr.net/npm/proj4@2.12.1/dist/proj4.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
-  <script type="module" src="js/app.js?v=6"></script>
+  <script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>
