@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Surcovista">
+  <defs>
+    <linearGradient id="sv-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16803d"/>
+      <stop offset="1" stop-color="#052e16"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#sv-bg)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M6 58 Q22 38 32 25" stroke="#bbf7d0" stroke-width="3" opacity=".95"/>
+    <path d="M21 60 Q29 41 32 25" stroke="#4ade80" stroke-width="3" opacity=".95"/>
+    <path d="M43 60 Q35 41 32 25" stroke="#4ade80" stroke-width="3" opacity=".95"/>
+    <path d="M58 58 Q42 38 32 25" stroke="#bbf7d0" stroke-width="3" opacity=".95"/>
+  </g>
+  <ellipse cx="32" cy="23" rx="22" ry="8" transform="rotate(-18 32 23)" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="3 3" opacity=".9"/>
+  <circle cx="52.6" cy="16.3" r="3.8" fill="#fde047"/>
+  <circle cx="52.6" cy="16.3" r="1.5" fill="#052e16"/>
+</svg>

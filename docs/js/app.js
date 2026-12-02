@@ -1,5 +1,6 @@
-import { processLivePolygon } from "./live_processor.js";
-import { downloadWhatsAppCard } from "./card_export.js";
+import { processLivePolygon } from "./live_processor.js?v=6";
+import { generatePaidMultiLotPdf } from "./pdf_report.js?v=6";
+import { downloadWhatsAppCard } from "./card_export.js?v=6";
 
 const COOLDOWN_SECONDS = 75;
 const MAX_FREE_HA = 500.0;
@@ -190,6 +191,7 @@ async function initDataAndMaps() {
   // Arrancar con UN SOLO lote de ejemplo limpio
   state.initialPresets = manifest.presets && manifest.presets.length > 0 ? [manifest.presets[0]] : [];
   state.fields = [...state.initialPresets];
+  state.extraPresets = (manifest.presets || []).slice(1);
 
   mapMain = new window.maplibregl.Map({
     container: "map-main",
@@ -642,6 +644,7 @@ function clearAllFields() {
 
 function restorePresets() {
   state.fields = [...state.initialPresets];
+  state.extraPresets = (manifest.presets || []).slice(1);
   renderPresetButtons();
   if (state.fields.length > 0) {
     selectField(state.fields[0].id, true);
@@ -1341,6 +1344,177 @@ function setupUIEvents() {
     mapMain.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 30, duration: 1000 });
   });
 }
+
+/* ==================== INFORME PDF MULTI-LOTE (PAGO SIMULADO) ==================== */
+const ROTATIONS = [
+  "Soja / Maíz",
+  "Maíz / Soja",
+  "Soja 1ª / Trigo-Soja 2ª",
+  "Maní / Maíz",
+  "Pastura / Verdeo",
+  "Sin definir"
+];
+const REPORT_PRICE_FIRST = 16500; // ARS, valor ilustrativo para la simulación
+const REPORT_PRICE_EXTRA = 9000;
+const REPORT_MAX_LOTS = 10;
+const reportSelection = new Set();
+const reportRotations = {};
+let reportSelectionInitialized = false;
+
+const fmtARS = (n) => "ARS $" + Math.round(n).toLocaleString("es-AR");
+
+function reportEligibleFields() {
+  return state.fields.filter((f) => f.cuts && f.cuts.length);
+}
+
+function updateReportPrice() {
+  const chosen = reportEligibleFields().filter((f) => reportSelection.has(f.id));
+  const n = chosen.length;
+  const ha = chosen.reduce((a, f) => a + f.area_ha, 0);
+  const price = n ? REPORT_PRICE_FIRST + (n - 1) * REPORT_PRICE_EXTRA : 0;
+  document.getElementById("rep-price-summary").textContent = n
+    ? `${n} lote${n > 1 ? "s" : ""} (${ha.toFixed(1)} ha) — Arancel: ${fmtARS(price)}`
+    : "Seleccioná al menos un lote";
+  document.getElementById("btn-pay-and-generate").disabled = n === 0;
+  return price;
+}
+
+function renderReportLotsList() {
+  const list = document.getElementById("rep-lots-list");
+  list.innerHTML = "";
+  const eligible = reportEligibleFields();
+
+  // Limpiar selecciones de lotes ya borrados
+  [...reportSelection].forEach((id) => {
+    if (!eligible.some((f) => f.id === id)) reportSelection.delete(id);
+  });
+  if (!reportSelectionInitialized) {
+    eligible.forEach((f) => reportSelection.add(f.id));
+    reportSelectionInitialized = true;
+  }
+
+  eligible.forEach((f) => {
+    const row = document.createElement("div");
+    row.className = "rep-lot-row";
+
+    const label = document.createElement("label");
+    label.style.cssText =
+      "display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#f1f5f9;cursor:pointer;flex:1;min-width:0";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = reportSelection.has(f.id);
+    cb.style.accentColor = "#22c55e";
+    cb.addEventListener("change", () => {
+      if (cb.checked) {
+        if (reportSelection.size >= REPORT_MAX_LOTS) {
+          cb.checked = false;
+          showToast(`El informe admite hasta ${REPORT_MAX_LOTS} lotes.`);
+          return;
+        }
+        reportSelection.add(f.id);
+      } else {
+        reportSelection.delete(f.id);
+      }
+      updateReportPrice();
+    });
+    const txt = document.createElement("span");
+    txt.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    txt.textContent = `${f.name} (${f.area_ha} ha)`;
+    label.appendChild(cb);
+    label.appendChild(txt);
+
+    const sel = document.createElement("select");
+    sel.className = "r-input";
+    sel.style.cssText = "width:170px;padding:5px 8px;font-size:12px";
+    ROTATIONS.forEach((r) => {
+      const opt = document.createElement("option");
+      opt.value = r;
+      opt.textContent = r;
+      opt.style.color = "#111";
+      sel.appendChild(opt);
+    });
+    sel.value = reportRotations[f.id] || ROTATIONS[0];
+    reportRotations[f.id] = sel.value;
+    sel.addEventListener("change", () => {
+      reportRotations[f.id] = sel.value;
+    });
+
+    row.appendChild(label);
+    row.appendChild(sel);
+    list.appendChild(row);
+  });
+  updateReportPrice();
+}
+
+function openReportModal() {
+  if (!reportEligibleFields().length) {
+    showToast("Primero cargá o dibujá al menos un lote para poder generar el informe.");
+    return;
+  }
+  renderReportLotsList();
+  const st = document.getElementById("rep-status-msg");
+  st.style.display = "none";
+  document.getElementById("report-modal").style.display = "flex";
+}
+
+async function payAndGenerateReport() {
+  const selected = reportEligibleFields().filter((f) => reportSelection.has(f.id));
+  if (!selected.length) return;
+  const price = updateReportPrice();
+  const btn = document.getElementById("btn-pay-and-generate");
+  const msg = document.getElementById("rep-status-msg");
+  btn.disabled = true;
+  msg.style.display = "block";
+  msg.style.borderColor = "#4ade80";
+  msg.style.color = "#bbf7d0";
+  msg.textContent = "💳 Procesando pago simulado...";
+
+  await new Promise((r) => setTimeout(r, 900));
+  const ref = "SIM-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+  msg.textContent = `✅ Pago simulado aprobado (ref. ${ref}) por ${fmtARS(price)}. Generando informe...`;
+
+  try {
+    await generatePaidMultiLotPdf({
+      selectedFields: selected,
+      farmName: document.getElementById("rep-farm-name").value.trim(),
+      localityName: document.getElementById("rep-locality").value.trim(),
+      advisorName: document.getElementById("rep-advisor").value.trim(),
+      advisorContact: document.getElementById("rep-contact").value.trim(),
+      rotationsByLot: reportRotations,
+      onStatus: (t) => {
+        msg.textContent = "📄 " + t;
+      }
+    });
+    msg.textContent = `✅ Informe descargado. Pago simulado ${ref}: no se realizó ningún cargo real.`;
+  } catch (err) {
+    console.error(err);
+    msg.style.borderColor = "#f87171";
+    msg.style.color = "#fecaca";
+    msg.textContent = `❌ No se pudo generar el PDF: ${err.message || err}`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("btn-open-report").addEventListener("click", openReportModal);
+document.getElementById("btn-sidebar-report").addEventListener("click", openReportModal);
+document.getElementById("btn-close-report").addEventListener("click", () => {
+  document.getElementById("report-modal").style.display = "none";
+});
+document.getElementById("btn-pay-and-generate").addEventListener("click", payAndGenerateReport);
+document.getElementById("btn-load-demo-multi").addEventListener("click", () => {
+  let added = 0;
+  (state.extraPresets || []).forEach((p) => {
+    if (!state.fields.some((f) => f.id === p.id)) {
+      state.fields.push(p);
+      reportSelection.add(p.id);
+      added++;
+    }
+  });
+  renderPresetButtons();
+  renderReportLotsList();
+  showToast(added ? `➕ Se sumaron ${added} lotes de ejemplo al informe.` : "Los lotes de ejemplo ya están cargados.");
+});
 
 initDataAndMaps().catch((err) => {
   console.error("Init error:", err);

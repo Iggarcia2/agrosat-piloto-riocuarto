@@ -56,7 +56,7 @@ export async function downloadWhatsAppCard({
 
   ctx.fillStyle = "#86efac";
   ctx.font = "700 22px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-  ctx.fillText("🛰️ AGROSAT • PILOTO DEPARTAMENTO RÍO CUARTO", 74, 84);
+  ctx.fillText("SURCOVISTA • PILOTO DEPARTAMENTO RÍO CUARTO", 74, 84);
 
   ctx.fillStyle = "#ffffff";
   ctx.font = "800 40px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
@@ -206,7 +206,7 @@ export async function downloadWhatsAppCard({
   ctx.font = "400 18px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    "Contiene datos modificados de Copernicus Sentinel (2025–2026) • Generado gratis en AgroSat Piloto Río Cuarto",
+    "Contiene datos modificados de Copernicus Sentinel (2025–2026) • Generado en Surcovista • Piloto Río Cuarto",
     W / 2,
     1436
   );

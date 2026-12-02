@@ -1,4 +1,4 @@
-# 🛰️ AgroSat Piloto Departamento Río Cuarto (Córdoba)
+# Surcovista — Piloto Departamento Río Cuarto (Córdoba)
 
 Mini Demo interactiva de monitoreo satelital agrícola gratuito (**modelo Ad-Supported hasta 500 ha por lote + Plan Plus**), enfocada exclusivamente en el **Departamento Río Cuarto, Córdoba, Argentina**.
 
