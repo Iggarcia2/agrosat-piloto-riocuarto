@@ -3,6 +3,7 @@
  */
 
 import { loadImageCors } from "../services/http_client.js";
+import { describeObservedCanopy } from "../domain/spectral_math.js";
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -60,7 +61,8 @@ export async function downloadWhatsAppCard({
   ctx.fill();
   ctx.fillStyle = "#fde047";
   ctx.font = "700 23px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-  ctx.fillText(`${cut.label}: ${cut.stage}`, 68, 256);
+  const obsCanopy = describeObservedCanopy(cut.stats?.ndvi?.mean);
+  ctx.fillText(`${cut.label}: ${obsCanopy} (NDVI ${(cut.stats?.ndvi?.mean ?? 0).toFixed(2)})`, 68, 256);
   ctx.fillStyle = "#a7f3d0";
   ctx.textAlign = "right";
   ctx.fillText(`Cielo limpio en lote: ${cut.clean_pct}%`, W - 68, 256);
@@ -99,7 +101,7 @@ export async function downloadWhatsAppCard({
   ctx.stroke();
 
   const effKey = layerKey === "rgb" ? "ndvi" : layerKey;
-  const effLabel = layerKey === "rgb" ? "Vigor y Malezas (NDVI)" : layerTitle;
+  const effLabel = layerKey === "rgb" ? "Vigor Vegetal (NDVI)" : layerTitle;
   ctx.fillStyle = "#86efac";
   ctx.fillText(`🌿 ${effLabel} ${isLupa ? "(Lupa)" : ""}`, rightX + 24, boxY + 38);
   drawContained(imgIdx, rightX, boxY + 52, boxW, boxH);

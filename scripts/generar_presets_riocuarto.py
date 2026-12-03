@@ -381,19 +381,20 @@ def process_preset_field(preset_id: str, title: str, zone_desc: str, poly: Polyg
                 "pct_bajo": round(r_low * 100)
             }
 
-        # Detección de anomalías reales
+        # Detección objetiva de anomalías medidas sobre los píxeles del lote
         ndvi_vals = ndvi[valid]
         water_vals = ndwi_water[valid]
-        weed_ratio = float((ndvi_vals > 0.27).sum()) / max(1, ndvi_vals.size)
+        ndvi_mean = stats["ndvi"]["mean"]
+        patch_ratio = float((ndvi_vals > 0.30).sum()) / max(1, ndvi_vals.size)
         flood_ha = round(area_ha * (float((water_vals > 0.12).sum()) / max(1, water_vals.size)), 1)
         anomalies = []
-        if win["season"] == "barbecho" and weed_ratio > 0.08:
-            weed_ha = round(area_ha * weed_ratio, 1)
+        if ndvi_mean < 0.35 and 0.08 <= patch_ratio <= 0.45:
+            patch_ha = round(area_ha * patch_ratio, 1)
             anomalies.append({
                 "type": "barbecho_malezas",
                 "severity": "warn",
-                "title": f"Vegetación activa en barbecho ({weed_ha} ha)",
-                "detail": "Se detectan manchones con NDVI > 0,27 compatibles con escapes de malezas o cultivo invernal."
+                "title": f"Vegetación verde focalizada ({patch_ha} ha)",
+                "detail": "Sectores con NDVI > 0,30 dentro de un lote mayormente sin cobertura activa."
             })
         if flood_ha >= 2.0:
             anomalies.append({
@@ -403,14 +404,23 @@ def process_preset_field(preset_id: str, title: str, zone_desc: str, poly: Polyg
                 "detail": "Sectores bajos con índice NDWI de agua libre positivo (> 0,12)."
             })
         cur_ndmi_med = stats["ndmi"]["median"]
-        if prev_ndmi_median is not None and (prev_ndmi_median - cur_ndmi_med) > 0.12 and win["season"] in ("verano_critico", "cosecha"):
+        if prev_ndmi_median is not None and ndvi_mean >= 0.45 and (prev_ndmi_median - cur_ndmi_med) > 0.12:
             anomalies.append({
                 "type": "estres_hidrico",
                 "severity": "warn",
                 "title": "Descenso marcado de humedad foliar",
-                "detail": f"La mediana de NDMI bajó de {prev_ndmi_median:.2f} a {cur_ndmi_med:.2f} respecto al corte anterior."
+                "detail": f"La mediana de NDMI bajó de {prev_ndmi_median:.2f} a {cur_ndmi_med:.2f} respecto al registro previo."
             })
         prev_ndmi_median = cur_ndmi_med
+
+        if ndvi_mean >= 0.65:
+            obs_stage = "Cobertura vegetal densa"
+        elif ndvi_mean >= 0.45:
+            obs_stage = "Cobertura vegetal activa"
+        elif ndvi_mean >= 0.28:
+            obs_stage = "Cobertura vegetal baja / parcial"
+        else:
+            obs_stage = "Suelo descubierto o rastrojo"
 
         elapsed = round(time.time() - t0, 1)
         print(f"  [{win['code']}] {dt_str} | Limpio: {clean_pct}% | NDVI med: {stats['ndvi']['mean']:.2f} ({elapsed}s)")
@@ -419,7 +429,7 @@ def process_preset_field(preset_id: str, title: str, zone_desc: str, poly: Polyg
             "cut_number": idx,
             "window_code": win["code"],
             "label": win["label"],
-            "stage": win["stage"],
+            "stage": obs_stage,
             "date": dt_str,
             "scene_id": feat["id"],
             "clean_pct": clean_pct,

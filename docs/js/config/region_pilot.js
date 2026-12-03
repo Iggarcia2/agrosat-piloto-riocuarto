@@ -34,20 +34,22 @@ export const QUOTAS_AND_PRICING = {
 };
 
 export const LAYER_META = {
-  rgb:    { title: "Vista Real (RGB)",            minLbl: "Color natural",   maxLbl: "10 m Sentinel-2", ramp: "none" },
-  ndvi:   { title: "Vigor y Malezas (NDVI)",      minLbl: "0,08 Suelo/Bajo", maxLbl: "0,86 Máx. Vigor", ramp: "veg" },
-  msavi2: { title: "Emergencia Inicial (MSAVI2)", minLbl: "0,05 Suelo",      maxLbl: "0,78 Cobertura",  ramp: "veg" },
-  ndre:   { title: "Nutrición y Clorofila (NDRE)",minLbl: "0,05 Bajo N",     maxLbl: "0,65 Óptimo N",   ramp: "veg" },
-  ndmi:   { title: "Agua en Planta (NDMI)",       minLbl: "-0,18 Seco",      maxLbl: "+0,48 Turgente",  ramp: "water" }
+  rgb:    { title: "Vista Real (RGB)",             minLbl: "Color natural",   maxLbl: "10 m Sentinel-2", ramp: "none" },
+  ndvi:   { title: "Vigor Vegetal (NDVI)",         minLbl: "0,08 Suelo/Bajo", maxLbl: "0,86 Máx. Vigor", ramp: "veg" },
+  msavi2: { title: "Cobertura Inicial (MSAVI2)",   minLbl: "0,05 Suelo",      maxLbl: "0,78 Cobertura",  ramp: "veg" },
+  ndre:   { title: "Nutrición y Clorofila (NDRE)", minLbl: "0,05 Bajo N",     maxLbl: "0,65 Óptimo N",   ramp: "veg" },
+  ndmi:   { title: "Agua en Planta (NDMI)",        minLbl: "-0,18 Seco",      maxLbl: "+0,48 Turgente",  ramp: "water" }
 };
 
 export const ROTATION_OPTIONS = [
+  "No declarada",
   "Soja / Maíz",
   "Maíz / Soja",
   "Soja 1ª / Trigo-Soja 2ª",
   "Maní / Maíz",
-  "Pastura / Verdeo",
-  "Sin definir"
+  "Alfalfa / Pastura",
+  "Trigo / Cultivo de fina",
+  "Girasol / Sorgo"
 ];
 
 export const SPONSORS_CATALOG = {
@@ -58,12 +60,12 @@ export const SPONSORS_CATALOG = {
   },
   barbecho_malezas: {
     brand: "FitoQuímica Río Cuarto • Protección",
-    headline: "Vegetación activa detectada en barbecho. Programas pre-emergentes para rama negra y yuyo colorado.",
-    ctaText: "💬 Consultar receta en Río Cuarto"
+    headline: "Programas de barbecho y manejo de malezas resistentes para el sur de Córdoba.",
+    ctaText: "💬 Consultar asesor en Río Cuarto"
   },
   estres_hidrico: {
     brand: "Seguros Agrícolas del Sur • Río Cuarto",
-    headline: "Cobertura contra granizo, vientos y déficit hídrico estival con tasación satelital directa.",
+    headline: "Cobertura contra granizo, vientos y déficit hídrico estival para lotes agrícolas.",
     ctaText: "🛡️ Cotizar seguro de este lote"
   }
 };

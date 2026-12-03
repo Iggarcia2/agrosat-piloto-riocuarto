@@ -52,8 +52,8 @@
         <div class="layer-dock">
           <div class="dock-group">
             <button class="layer-pill" data-layer="rgb">📷 Vista Real</button>
-            <button class="layer-pill active" data-layer="ndvi">🌿 Vigor y Malezas (NDVI)</button>
-            <button class="layer-pill" data-layer="msavi2">🌱 Emergencia (MSAVI2)</button>
+            <button class="layer-pill active" data-layer="ndvi">🌿 Vigor Vegetal (NDVI)</button>
+            <button class="layer-pill" data-layer="msavi2">🌱 Cobertura Inicial (MSAVI2)</button>
             <button class="layer-pill" data-layer="ndre">🧪 Nutrición (NDRE)</button>
             <button class="layer-pill" data-layer="ndmi">💧 Agua en Planta (NDMI)</button>
           </div>
@@ -97,7 +97,7 @@
         <!-- Leyenda dinámica de rampa -->
         <div class="map-legend">
           <div class="legend-title">
-            <span id="legend-title-text">Vigor y Malezas (NDVI)</span>
+            <span id="legend-title-text">Vigor Vegetal (NDVI)</span>
             <span id="legend-mode-badge" class="legend-mode-badge">Lupa P₅–P₉₅</span>
           </div>
           <div id="legend-gradient" class="legend-gradient"></div>
@@ -249,25 +249,25 @@
 
       <div class="report-form-grid">
         <div>
-          <label class="r-lbl">Nombre del Establecimiento / Cliente</label>
-          <input id="rep-farm-name" class="r-input" type="text" value="Establecimiento La Aguada SA" />
+          <label class="r-lbl">Nombre del Establecimiento / Cliente (opcional)</label>
+          <input id="rep-farm-name" class="r-input" type="text" placeholder="Ej: Establecimiento La Aguada" value="" />
         </div>
         <div>
           <label class="r-lbl">Localidad / Referencia Zonal</label>
           <input id="rep-locality" class="r-input" type="text" value="Departamento Río Cuarto, Córdoba" />
         </div>
         <div>
-          <label class="r-lbl">Profesional / Solicitante (Pie de informe)</label>
-          <input id="rep-advisor" class="r-input" type="text" placeholder="Ej: Ing. Agr. Juan Pérez • M.P. 5420" value="Departamento Técnico Surcovista" />
+          <label class="r-lbl">Profesional / Solicitante (opcional)</label>
+          <input id="rep-advisor" class="r-input" type="text" placeholder="Ej: Ing. Agr. Juan Pérez • M.P. 5420" value="" />
         </div>
         <div>
-          <label class="r-lbl">Contacto (Correo / Teléfono)</label>
-          <input id="rep-contact" class="r-input" type="text" placeholder="Ej: asesoria@campo.com • 358-4000000" value="Río Cuarto, Córdoba • Datos Sentinel-2 &amp; INTA" />
+          <label class="r-lbl">Contacto (opcional)</label>
+          <input id="rep-contact" class="r-input" type="text" placeholder="Ej: asesoria@campo.com • 358-4000000" value="" />
         </div>
       </div>
 
       <div class="report-lots-head">
-        <span class="r-lbl r-lbl-flat">Seleccioná los lotes a incluir y su rotación:</span>
+        <span class="r-lbl r-lbl-flat">Seleccioná los lotes a incluir y su rotación declarada (opcional):</span>
         <button id="btn-load-demo-multi" class="btn btn-outline btn-xs">
           ➕ Sumar los otros 2 lotes de ejemplo (para probar multi-lote)
         </button>
@@ -300,6 +300,6 @@
   <script src="https://cdn.jsdelivr.net/npm/proj4@2.12.1/dist/proj4.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
-  <script type="module" src="js/main.js?v=7"></script>
+  <script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>

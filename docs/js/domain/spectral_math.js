@@ -1,10 +1,22 @@
 /**
- * Dominio Puro: Geometría Raster, Índices Espectrales, Percentiles, Semáforo en ha y Anomalías.
+ * Dominio Puro: Geometría Raster, Índices Espectrales, Percentiles, Semáforo en ha y Observaciones.
  * Sin llamadas a fetch ni manipulación de nodos del DOM.
  */
 
 export function isBadSclClass(v) {
   return v === 0 || v === 1 || v === 2 || v === 3 || v === 8 || v === 9 || v === 10 || v === 11;
+}
+
+/**
+ * Describe objetivamente el nivel de cobertura vegetal verde medido por NDVI en el lote,
+ * sin asumir qué cultivo o labor agronómica había en el campo.
+ */
+export function describeObservedCanopy(ndviMean) {
+  if (!Number.isFinite(ndviMean)) return "Sin medición de vigor";
+  if (ndviMean >= 0.65) return "Cobertura vegetal densa";
+  if (ndviMean >= 0.45) return "Cobertura vegetal activa";
+  if (ndviMean >= 0.28) return "Cobertura vegetal baja / parcial";
+  return "Suelo descubierto o rastrojo";
 }
 
 function pointInRing(lon, lat, ring) {
@@ -174,30 +186,37 @@ export function summarizeIndexSemaphore(arr, validMask, areaHa, spec) {
 
 export function detectAgronomicAnomalies({
   ndviArr,
+  ndviMean,
   ndwiWaterArr,
   validMask,
   areaHa,
-  season,
   curNdmiMedian,
   prevNdmiMedian,
   thresholds
 }) {
-  let weedPx = 0, waterPx = 0, vTot = 0;
+  const vegMin = thresholds.patch_veg_ndvi_min ?? 0.30;
+  let patchVegPx = 0, waterPx = 0, vTot = 0;
   for (let i = 0; i < validMask.length; i++) {
     if (!validMask[i]) continue;
     vTot++;
-    if (ndviArr[i] > thresholds.fallow_weed_ndvi_min) weedPx++;
+    if (ndviArr[i] > vegMin) patchVegPx++;
     if (ndwiWaterArr[i] > thresholds.flood_ndwi_min) waterPx++;
   }
 
   const anomalies = [];
-  if (season === "barbecho" && vTot > 0 && weedPx / vTot > thresholds.fallow_weed_area_ratio_min) {
-    const wha = Math.round(areaHa * (weedPx / vTot) * 10) / 10;
+  const patchRatio = vTot > 0 ? patchVegPx / vTot : 0;
+  if (
+    vTot > 0 &&
+    ndviMean < (thresholds.patch_veg_lot_mean_max ?? 0.35) &&
+    patchRatio >= (thresholds.patch_veg_area_ratio_min ?? 0.08) &&
+    patchRatio <= (thresholds.patch_veg_area_ratio_max ?? 0.45)
+  ) {
+    const wha = Math.round(areaHa * patchRatio * 10) / 10;
     anomalies.push({
       type: "barbecho_malezas",
       severity: "warn",
-      title: `Vegetación activa en barbecho (${wha} ha)`,
-      detail: "Manchones con NDVI > 0,27 compatibles con escape de malezas o cobertura verde."
+      title: `Vegetación verde focalizada (${wha} ha)`,
+      detail: `Sectores con NDVI > ${vegMin.toFixed(2).replace(".", ",")} dentro de un lote mayormente sin cobertura activa.`
     });
   }
 
@@ -213,14 +232,14 @@ export function detectAgronomicAnomalies({
 
   if (
     prevNdmiMedian !== null &&
-    prevNdmiMedian - curNdmiMedian > thresholds.ndmi_drop_min &&
-    (season === "verano_critico" || season === "cosecha")
+    ndviMean >= 0.45 &&
+    prevNdmiMedian - curNdmiMedian > thresholds.ndmi_drop_min
   ) {
     anomalies.push({
       type: "estres_hidrico",
       severity: "warn",
       title: "Descenso marcado de humedad foliar",
-      detail: `La mediana de NDMI cayó de ${prevNdmiMedian.toFixed(2)} a ${curNdmiMedian.toFixed(2)} respecto al corte previo.`
+      detail: `La mediana de NDMI bajó de ${prevNdmiMedian.toFixed(2)} a ${curNdmiMedian.toFixed(2)} respecto al registro previo.`
     });
   }
   return anomalies;

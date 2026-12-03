@@ -101,12 +101,12 @@ export function buildNutritionDiagnosis(field) {
   const active = field.cuts.filter((c) => (c.stats?.ndvi?.mean ?? 0) >= 0.5);
   if (!active.length) {
     return {
-      label: "SIN CULTIVO ACTIVO",
+      label: "SIN COBERTURA DENSA",
       color: [100, 116, 139],
       activeCount: 0,
       ndreMean: null,
       text:
-        "En ninguno de los 6 registros se detectó un cultivo en crecimiento activo, por lo que el NDRE no permite estimar el estado nutricional de este lote."
+        "En ninguno de los 6 registros el lote superó NDVI medio 0,50, por lo que el índice NDRE no permite estimar estado nutricional de canopeo."
     };
   }
 
@@ -134,7 +134,7 @@ export function buildNutritionDiagnosis(field) {
   } else if (pctBajo >= 10) {
     reco = "Conviene monitorear los sectores de menor valor antes de ajustar la fertilización.";
   } else {
-    reco = "No se observan sectores críticos de nutrición en el lote.";
+    reco = "No se observan sectores extensos con bajo índice de clorofila en el lote.";
   }
 
   return {
@@ -149,8 +149,8 @@ export function buildNutritionDiagnosis(field) {
     pctBajo,
     pctAlto,
     text:
-      `Cultivo activo en ${active.length} de 6 registros. NDRE medio: ${ndreMean.toFixed(2)} ` +
-      `(máx. ${peak.stats.ndre.mean.toFixed(2)} el ${peak.date}). Promedio: ${haBajo.toFixed(1)} ha (${pctBajo}%) con nutrición baja ` +
-      `y ${haAlto.toFixed(1)} ha (${pctAlto}%) con nutrición alta. ${reco}`
+      `Cobertura verde activa (NDVI >= 0,50) en ${active.length} de 6 registros. NDRE medio: ${ndreMean.toFixed(2)} ` +
+      `(máx. ${peak.stats.ndre.mean.toFixed(2)} el ${peak.date}). Promedio: ${haBajo.toFixed(1)} ha (${pctBajo}%) en rango bajo ` +
+      `y ${haAlto.toFixed(1)} ha (${pctAlto}%) en rango alto. ${reco}`
   };
 }

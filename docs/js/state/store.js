@@ -12,8 +12,8 @@ const state = {
   extraPresets: [],
   fields: [],
   activeField: null,
-  activeCutIdx: 1,       // Corte 2 (Febrero, pleno verano) por defecto
-  compareLeftCutIdx: 3,  // Corte 4 (Junio, invierno) para contraste Antes/Ahora
+  activeCutIdx: 1,       // Corte 2 (Febrero) por defecto
+  compareLeftCutIdx: 3,  // Corte 4 (Junio) para comparación Antes/Ahora
   activeLayer: "ndvi",
   isLupa: true,
   isSwipe: false,
@@ -21,11 +21,6 @@ const state = {
   opacity: 0.9,
   weatherTextForCard: "",
   currentSponsor: { ...SPONSORS_CATALOG.default },
-  sponsorImpressions: {
-    default: 1420,
-    barbecho_malezas: 890,
-    estres_hidrico: 640
-  },
   // Dibujo interactivo
   drawing: false,
   drawPts: [],
@@ -141,10 +136,6 @@ export function pickContextualSponsor(anomalies) {
   const key = anomalies && anomalies.length > 0 && SPONSORS_CATALOG[anomalies[0].type]
     ? anomalies[0].type
     : "default";
-  state.sponsorImpressions[key] = (state.sponsorImpressions[key] || 500) + 1;
-  state.currentSponsor = {
-    ...SPONSORS_CATALOG[key],
-    impressions: state.sponsorImpressions[key]
-  };
+  state.currentSponsor = { ...SPONSORS_CATALOG[key] };
   return state.currentSponsor;
 }

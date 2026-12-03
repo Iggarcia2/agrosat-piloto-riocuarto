@@ -12,6 +12,7 @@ import {
 } from "./stac_cog_service.js";
 import {
   isBadSclClass,
+  describeObservedCanopy,
   buildPolygonRasterMask,
   dilateBinaryMask,
   sampleBandBilinear,
@@ -131,13 +132,11 @@ function projectAndComputeIndices({
     }
   }
 
-  let cleanPct = null;
+  const cleanPct = Math.round((validCount / Math.max(1, totalPolyPx)) * 1000) / 10;
   if (validCount < totalPolyPx * 0.15) {
     for (let i = 0; i < nPx; i++) {
       if (insidePoly[i] && rgbData[i * 4 + 3] > 0) valid[i] = 1;
     }
-  } else {
-    cleanPct = Math.round((validCount / Math.max(1, totalPolyPx)) * 1000) / 10;
   }
 
   rgbCtx.putImageData(rgbImg, 0, 0);
@@ -184,7 +183,7 @@ export async function processLivePolygon(feature, areaHa, lotName, onProgress) {
       const candidates = await searchSentinelCandidates(feature, win);
       if (!candidates.length) continue;
 
-      const { chosenFeat, chosenSclObj, chosenUtmBbox, chosenCleanPct } =
+      const { chosenFeat, chosenSclObj, chosenUtmBbox } =
         await selectCleanestCandidate(candidates, dstBounds);
 
       const epsg = `EPSG:${chosenFeat.properties["proj:epsg"] || 32720}`;
@@ -230,10 +229,10 @@ export async function processLivePolygon(feature, areaHa, lotName, onProgress) {
 
       const anomalies = detectAgronomicAnomalies({
         ndviArr: computed.arrays.ndvi,
+        ndviMean: stats.ndvi.mean,
         ndwiWaterArr: computed.arrays.ndwiW,
         validMask: computed.valid,
         areaHa,
-        season: win.season,
         curNdmiMedian: stats.ndmi.median,
         prevNdmiMedian: prevNdmiMed,
         thresholds: agroCfg.anomalies
@@ -244,10 +243,10 @@ export async function processLivePolygon(feature, areaHa, lotName, onProgress) {
         cut_number: wIdx + 1,
         window_code: win.code,
         label: win.label,
-        stage: win.stage,
+        stage: describeObservedCanopy(stats.ndvi.mean),
         date: chosenFeat.properties.datetime.slice(0, 10),
         scene_id: chosenFeat.id,
-        clean_pct: computed.cleanPct ?? chosenCleanPct,
+        clean_pct: computed.cleanPct,
         layers,
         stats,
         anomalies

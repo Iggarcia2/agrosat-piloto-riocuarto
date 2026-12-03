@@ -62,7 +62,7 @@
           "cut_number": 1,
           "window_code": "W1_DIC_ENE",
           "label": "Corte 1 • Dic/Ene",
-          "stage": "Cierre Maíz Temprano / Nacim. Soja",
+          "stage": "Cobertura vegetal activa",
           "date": "2026-01-03",
           "scene_id": "S2C_T20HLJ_20260103T141327_L2A",
           "clean_pct": 100.0,
@@ -133,7 +133,7 @@
           "cut_number": 2,
           "window_code": "W2_FEB",
           "label": "Corte 2 • Febrero",
-          "stage": "Pleno Verano Crítico (Soja R3–R5 / Maíz Tardío)",
+          "stage": "Cobertura vegetal densa",
           "date": "2026-02-17",
           "scene_id": "S2B_T20HLJ_20260217T141012_L2A",
           "clean_pct": 100.0,
@@ -204,7 +204,7 @@
           "cut_number": 3,
           "window_code": "W3_ABR",
           "label": "Corte 3 • Abril",
-          "stage": "Madurez Fisiológica e Inicio de Cosecha",
+          "stage": "Cobertura vegetal baja / parcial",
           "date": "2026-04-23",
           "scene_id": "S2C_T20HLJ_20260423T141903_L2A",
           "clean_pct": 100.0,
@@ -282,7 +282,7 @@
           "cut_number": 4,
           "window_code": "W4_JUN",
           "label": "Corte 4 • Junio",
-          "stage": "Post-Cosecha y Cobertura de Rastrojo",
+          "stage": "Suelo descubierto o rastrojo",
           "date": "2026-06-22",
           "scene_id": "S2C_T20HLJ_20260622T141954_L2A",
           "clean_pct": 100.0,
@@ -351,8 +351,8 @@
             {
               "type": "barbecho_malezas",
               "severity": "warn",
-              "title": "Vegetación activa en barbecho (85.6 ha)",
-              "detail": "Se detectan manchones con NDVI > 0,27 compatibles con escapes de malezas o cultivo invernal."
+              "title": "Vegetación verde focalizada (80.0 ha)",
+              "detail": "Sectores con NDVI > 0,28 dentro de un lote mayormente sin cobertura activa."
             }
           ]
         },
@@ -360,7 +360,7 @@
           "cut_number": 5,
           "window_code": "W5_AGO_SEP",
           "label": "Corte 5 • Ago/Sep",
-          "stage": "Barbecho Largo / Macollaje Cultivo Fina",
+          "stage": "Cobertura vegetal baja / parcial",
           "date": "2026-09-02",
           "scene_id": "S2A_T20HLJ_20260902T141321_L2A",
           "clean_pct": 100.0,
@@ -425,20 +425,13 @@
               "pct_bajo": 53
             }
           },
-          "anomalies": [
-            {
-              "type": "barbecho_malezas",
-              "severity": "warn",
-              "title": "Vegetación activa en barbecho (169.7 ha)",
-              "detail": "Se detectan manchones con NDVI > 0,27 compatibles con escapes de malezas o cultivo invernal."
-            }
-          ]
+          "anomalies": []
         },
         {
           "cut_number": 6,
           "window_code": "W6_OCT_NOV",
           "label": "Corte 6 • Oct/Nov",
-          "stage": "Primavera / Implantación Nueva Campaña",
+          "stage": "Cobertura vegetal baja / parcial",
           "date": "2026-11-09",
           "scene_id": "S2C_T20HLJ_20261109T142026_L2A",
           "clean_pct": 100.0,
@@ -566,7 +559,7 @@
           "cut_number": 1,
           "window_code": "W1_DIC_ENE",
           "label": "Corte 1 • Dic/Ene",
-          "stage": "Cierre Maíz Temprano / Nacim. Soja",
+          "stage": "Cobertura vegetal activa",
           "date": "2026-01-03",
           "scene_id": "S2C_T20HLH_20260103T141327_L2A",
           "clean_pct": 100.0,
@@ -637,7 +630,7 @@
           "cut_number": 2,
           "window_code": "W2_FEB",
           "label": "Corte 2 • Febrero",
-          "stage": "Pleno Verano Crítico (Soja R3–R5 / Maíz Tardío)",
+          "stage": "Cobertura vegetal densa",
           "date": "2026-02-22",
           "scene_id": "S2C_T20HLH_20260222T142036_L2A",
           "clean_pct": 100.0,
@@ -708,7 +701,7 @@
           "cut_number": 3,
           "window_code": "W3_ABR",
           "label": "Corte 3 • Abril",
-          "stage": "Madurez Fisiológica e Inicio de Cosecha",
+          "stage": "Cobertura vegetal activa",
           "date": "2026-04-18",
           "scene_id": "S2B_T20HLH_20260418T141122_L2A",
           "clean_pct": 100.0,
@@ -786,7 +779,7 @@
           "cut_number": 4,
           "window_code": "W4_JUN",
           "label": "Corte 4 • Junio",
-          "stage": "Post-Cosecha y Cobertura de Rastrojo",
+          "stage": "Cobertura vegetal baja / parcial",
           "date": "2026-06-22",
           "scene_id": "S2C_T20HLH_20260622T141954_L2A",
           "clean_pct": 100.0,
@@ -851,20 +844,13 @@
               "pct_bajo": 83
             }
           },
-          "anomalies": [
-            {
-              "type": "barbecho_malezas",
-              "severity": "warn",
-              "title": "Vegetación activa en barbecho (288.1 ha)",
-              "detail": "Se detectan manchones con NDVI > 0,27 compatibles con escapes de malezas o cultivo invernal."
-            }
-          ]
+          "anomalies": []
         },
         {
           "cut_number": 5,
           "window_code": "W5_AGO_SEP",
           "label": "Corte 5 • Ago/Sep",
-          "stage": "Barbecho Largo / Macollaje Cultivo Fina",
+          "stage": "Cobertura vegetal baja / parcial",
           "date": "2026-09-02",
           "scene_id": "S2A_T20HLH_20260902T141321_L2A",
           "clean_pct": 100.0,
@@ -933,8 +919,8 @@
             {
               "type": "barbecho_malezas",
               "severity": "warn",
-              "title": "Vegetación activa en barbecho (166.0 ha)",
-              "detail": "Se detectan manchones con NDVI > 0,27 compatibles con escapes de malezas o cultivo invernal."
+              "title": "Vegetación verde focalizada (161.0 ha)",
+              "detail": "Sectores con NDVI > 0,28 dentro de un lote mayormente sin cobertura activa."
             }
           ]
         },
@@ -942,7 +928,7 @@
           "cut_number": 6,
           "window_code": "W6_OCT_NOV",
           "label": "Corte 6 • Oct/Nov",
-          "stage": "Primavera / Implantación Nueva Campaña",
+          "stage": "Suelo descubierto o rastrojo",
           "date": "2026-11-09",
           "scene_id": "S2C_T20HLH_20261109T142026_L2A",
           "clean_pct": 100.0,
@@ -1070,7 +1056,7 @@
           "cut_number": 1,
           "window_code": "W1_DIC_ENE",
           "label": "Corte 1 • Dic/Ene",
-          "stage": "Cierre Maíz Temprano / Nacim. Soja",
+          "stage": "Cobertura vegetal activa",
           "date": "2026-01-03",
           "scene_id": "S2C_T20HLH_20260103T141327_L2A",
           "clean_pct": 100.0,
@@ -1141,7 +1127,7 @@
           "cut_number": 2,
           "window_code": "W2_FEB",
           "label": "Corte 2 • Febrero",
-          "stage": "Pleno Verano Crítico (Soja R3–R5 / Maíz Tardío)",
+          "stage": "Cobertura vegetal densa",
           "date": "2026-02-07",
           "scene_id": "S2B_T20HLH_20260207T141149_L2A",
           "clean_pct": 100.0,
@@ -1212,7 +1198,7 @@
           "cut_number": 3,
           "window_code": "W3_ABR",
           "label": "Corte 3 • Abril",
-          "stage": "Madurez Fisiológica e Inicio de Cosecha",
+          "stage": "Cobertura vegetal activa",
           "date": "2026-04-18",
           "scene_id": "S2B_T20HLH_20260418T141122_L2A",
           "clean_pct": 100.0,
@@ -1290,7 +1276,7 @@
           "cut_number": 4,
           "window_code": "W4_JUN",
           "label": "Corte 4 • Junio",
-          "stage": "Post-Cosecha y Cobertura de Rastrojo",
+          "stage": "Cobertura vegetal activa",
           "date": "2026-06-22",
           "scene_id": "S2C_T20HLH_20260622T141954_L2A",
           "clean_pct": 100.0,
@@ -1355,20 +1341,13 @@
               "pct_bajo": 48
             }
           },
-          "anomalies": [
-            {
-              "type": "barbecho_malezas",
-              "severity": "warn",
-              "title": "Vegetación activa en barbecho (247.8 ha)",
-              "detail": "Se detectan manchones con NDVI > 0,27 compatibles con escapes de malezas o cultivo invernal."
-            }
-          ]
+          "anomalies": []
         },
         {
           "cut_number": 5,
           "window_code": "W5_AGO_SEP",
           "label": "Corte 5 • Ago/Sep",
-          "stage": "Barbecho Largo / Macollaje Cultivo Fina",
+          "stage": "Cobertura vegetal baja / parcial",
           "date": "2026-09-02",
           "scene_id": "S2A_T20HLH_20260902T141321_L2A",
           "clean_pct": 100.0,
@@ -1433,20 +1412,13 @@
               "pct_bajo": 60
             }
           },
-          "anomalies": [
-            {
-              "type": "barbecho_malezas",
-              "severity": "warn",
-              "title": "Vegetación activa en barbecho (146.0 ha)",
-              "detail": "Se detectan manchones con NDVI > 0,27 compatibles con escapes de malezas o cultivo invernal."
-            }
-          ]
+          "anomalies": []
         },
         {
           "cut_number": 6,
           "window_code": "W6_OCT_NOV",
           "label": "Corte 6 • Oct/Nov",
-          "stage": "Primavera / Implantación Nueva Campaña",
+          "stage": "Suelo descubierto o rastrojo",
           "date": "2026-11-09",
           "scene_id": "S2C_T20HLH_20261109T142026_L2A",
           "clean_pct": 100.0,

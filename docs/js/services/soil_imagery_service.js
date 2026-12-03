@@ -1,5 +1,6 @@
 /**
  * Servicio de Carta de Suelos Oficial (IDECOR / INTA Córdoba) y Recorte Satelital Esri (EPSG:3857).
+ * Solo expone atributos efectivamente retornados por el servidor WFS oficial (sin valores inventados).
  */
 
 import { ENDPOINTS } from "../config/region_pilot.js";
@@ -77,46 +78,64 @@ export async function fetchIntaSoilForPoint(lon, lat) {
     p500 = r500.value.features[0].properties;
   }
 
+  if (!p50 && !p500) {
+    return {
+      available: false,
+      simbolo: "No informado",
+      tipoSuelo: "Sin datos retornados por el servicio WFS oficial (IDECOR / INTA) en esta coordenada",
+      capUso: "No informado",
+      ip: null,
+      au2m: "No informado",
+      descripcion: "No se obtuvo cartografía edáfica oficial para este punto en el momento de la consulta.",
+      manejo: "Fuente consultada: WFS IDECOR / INTA Córdoba."
+    };
+  }
+
+  const pct1 = p500?.["1_porcentaje"] ? ` (${p500["1_porcentaje"]}%)` : "";
   const tipoSuelo =
     p50?.nombre ||
     (p500?.componen_1
-      ? `${p500.unidad || "Complejo"}: ${p500.componen_1} (${p500["1_porcentaje"] || 70}%)`
-      : "Complejo de Series RÍO CUARTO / BAIGORRIA (Haplustol éntico)");
+      ? `${p500.unidad || "Unidad cartográfica"}: ${p500.componen_1}${pct1}`
+      : p500?.unidad || "Unidad cartográfica sin nombre detallado en carta");
 
-  const capUso = p50?.cu || p500?.cap_uso || "IIIes";
-  const ip = p50?.ip ?? p500?.ip ?? 52;
-  const au2m = p50?.au_2m ? `${p50.au_2m} mm (a 2 m)` : "145–165 mm";
-  const simbolo = p50?.simbolo || p500?.simbolo || "RC";
+  const capUso = p50?.cu || p500?.cap_uso || "No informado";
+  const rawIp = p50?.ip ?? p500?.ip ?? null;
+  const ip = rawIp !== null && rawIp !== "" ? rawIp : null;
+  const au2m = p50?.au_2m ? `${p50.au_2m} mm (a 2 m)` : "No informado en carta";
+  const simbolo = p50?.simbolo || p500?.simbolo || "No informado";
+  const escalaFuente = p50 ? "Carta 1:50.000 (2025)" : "Carta 1:500.000 (2024)";
 
-  const paisaje = p500?.paisaje || "Planicie fluvio-eólica suavemente ondulada";
-  const pendiente = p500?.pendiente || "Suavemente ondulada (0,5 a 1,5%)";
-  const textura = p500?.text_super
-    ? `Textura superficial ${p500.text_super.toLowerCase()} y subsuperficial ${(p500.text_subsu || p500.text_super).toLowerCase()}`
-    : "Textura franca a franco-arenosa con buen desarrollo subsuperficial";
-  const drenaje = p500?.drenaje_1 || "Bien a algo excesivamente drenado";
+  const descParts = [];
+  if (p500?.paisaje) descParts.push(`Paisaje: ${p500.paisaje}.`);
+  if (p500?.pendiente) descParts.push(`Pendiente: ${p500.pendiente}.`);
+  if (p500?.text_super) {
+    const subTex = p500.text_subsu ? ` y subsuperficial ${p500.text_subsu.toLowerCase()}` : "";
+    descParts.push(`Textura superficial ${p500.text_super.toLowerCase()}${subTex}.`);
+  }
+  if (p500?.drenaje_1) descParts.push(`Drenaje: ${p500.drenaje_1.toLowerCase()}.`);
+  const descripcion = descParts.length
+    ? descParts.join(" ")
+    : "Atributos físicos detallados no informados en la unidad cartográfica consultada.";
 
-  const sub = (p50?.subclase || p500?.subclase || capUso).toLowerCase();
-  const notas = [];
-  if (sub.includes("e")) {
-    notas.push("Susceptibilidad ligera a moderada a erosión eólica/hídrica: mantener alta cobertura de rastrojo en siembra directa y rotación con gramíneas.");
-  }
-  if (sub.includes("s")) {
-    notas.push("Limitación edáfica por textura franco-arenosa y retención hídrica estacional; responde muy bien a densidad y nitrógeno variable por ambientes.");
-  }
-  if (sub.includes("w")) {
-    notas.push("Sectores bajos con drenaje lento o riesgo de anegamiento temporario en años húmedos.");
-  }
-  if (!notas.length) {
-    notas.push("Suelos aptos para los cultivos habituales de la región con fertilización balanceada y control de humedad útil.");
-  }
+  const sub = String(p50?.subclase || p500?.subclase || (capUso !== "No informado" ? capUso : "")).toLowerCase();
+  const limitantes = [];
+  if (sub.includes("e")) limitantes.push("limitante por susceptibilidad a erosión (subclase 'e')");
+  if (sub.includes("s")) limitantes.push("limitante edáfica en zona radicular/retención hídrica (subclase 's')");
+  if (sub.includes("w")) limitantes.push("limitante por exceso hídrico o drenaje lento (subclase 'w')");
+  if (sub.includes("c")) limitantes.push("limitante climática zonal (subclase 'c')");
+
+  const manejo = limitantes.length
+    ? `Limitantes registradas en carta oficial: ${limitantes.join("; ")}. Fuente: ${escalaFuente} — IDECOR / INTA Córdoba.`
+    : `Fuente oficial consultada: ${escalaFuente} — IDECOR / INTA Córdoba.`;
 
   return {
+    available: true,
     simbolo,
     tipoSuelo,
     capUso,
     ip,
     au2m,
-    descripcion: `${paisaje}. Pendiente: ${pendiente}. ${textura} (${drenaje.toLowerCase()}).`,
-    manejo: `${notas.join(" ")} Fuente: Carta de Suelos IDECOR / INTA Córdoba.`
+    descripcion,
+    manejo
   };
 }

@@ -4,6 +4,7 @@
  */
 
 import { LAYER_META } from "../config/region_pilot.js";
+import { describeObservedCanopy } from "../domain/spectral_math.js";
 import { getState, updateState, pickContextualSponsor } from "../state/store.js";
 import { fetchFieldWeather } from "../services/weather_service.js";
 import { downloadWhatsAppCard } from "../reports/whatsapp_card.js";
@@ -121,6 +122,7 @@ function renderTimelineBar(field) {
     card.className = cls;
 
     const ndviMean = cut.stats.ndvi?.mean ?? 0;
+    const obsText = `${describeObservedCanopy(ndviMean)} (NDVI ${ndviMean.toFixed(2)})`;
     const fillPct = Math.round(Math.max(8, Math.min(100, (ndviMean / 0.88) * 100)));
 
     card.innerHTML = `
@@ -129,7 +131,7 @@ function renderTimelineBar(field) {
         <span>☀️ ${cut.clean_pct}%</span>
       </div>
       <div class="cut-date">${cut.date}</div>
-      <div class="cut-stage" title="${cut.stage}">${cut.stage}</div>
+      <div class="cut-stage" title="${obsText}">${obsText}</div>
       <div class="cut-mini-bar"><div class="cut-mini-fill" style="width:${fillPct}%"></div></div>
     `;
 

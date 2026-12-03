@@ -43,14 +43,23 @@ export function evaluateSprayConditions(tempC, relHumidityPct, windKmh) {
 }
 
 export function summarizeOpenMeteoPayload(data) {
+  const cur = data?.current;
+  if (
+    typeof cur?.temperature_2m !== "number" ||
+    typeof cur?.relative_humidity_2m !== "number" ||
+    typeof cur?.wind_speed_10m !== "number"
+  ) {
+    throw new Error("Respuesta meteorológica incompleta.");
+  }
+
   const dailyRain = data.daily?.precipitation_sum || [];
   const rain30 = dailyRain.slice(0, 30).reduce((a, b) => a + (b || 0), 0);
   const rain7Past = dailyRain.slice(23, 30).reduce((a, b) => a + (b || 0), 0);
   const rain7Next = dailyRain.slice(30, 37).reduce((a, b) => a + (b || 0), 0);
 
-  const tempC = data.current?.temperature_2m ?? 22;
-  const rhPct = data.current?.relative_humidity_2m ?? 55;
-  const windKmh = data.current?.wind_speed_10m ?? 12;
+  const tempC = cur.temperature_2m;
+  const rhPct = cur.relative_humidity_2m;
+  const windKmh = cur.wind_speed_10m;
 
   const spray = evaluateSprayConditions(tempC, rhPct, windKmh);
   const cardSummary =

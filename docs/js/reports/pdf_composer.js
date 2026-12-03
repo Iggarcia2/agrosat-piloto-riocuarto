@@ -4,6 +4,7 @@
  */
 
 import { fetchIntaSoilForPoint } from "../services/soil_imagery_service.js";
+import { describeObservedCanopy } from "../domain/spectral_math.js";
 import { buildNutritionDiagnosis } from "../domain/zoning_nutrition.js";
 import {
   buildAmbientacionForField,
@@ -62,9 +63,12 @@ function drawCoverSummaryPage(doc, { enriched, croquisUrl, farmName, localityNam
 
   doc.setTextColor(15, 23, 42);
   doc.setFont("helvetica", "bold");
+  const coverHeading = farmName
+    ? `INFORME DE AMBIENTACIÓN DE LOTES — ${farmName.toUpperCase()}`
+    : "INFORME DE AMBIENTACIÓN DE LOTES";
   drawFittedSingleLine(
     doc,
-    `INFORME DE AMBIENTACIÓN DE LOTES — ${(farmName || "ESTABLECIMIENTO").toUpperCase()}`,
+    coverHeading,
     MARGIN,
     28.5,
     CONTENT_W,
@@ -203,9 +207,10 @@ function drawLotZoningAndSoilPage(doc, item, { farmName, advisorName, pageNum, t
 
   doc.setFontSize(9.5);
   doc.setFont("helvetica", "bold");
-  doc.text("Rotación / Secuencia:", MARGIN, 33.5);
+  doc.text("Rotación declarada:", MARGIN, 33.5);
   doc.setFont("helvetica", "normal");
-  doc.text(rotation, MARGIN + 38, 33.5);
+  const rotLabel = !rotation || rotation === "No declarada" ? "No declarada por el usuario" : rotation;
+  doc.text(rotLabel, MARGIN + 35, 33.5);
 
   doc.setFont("helvetica", "bold");
   doc.text("Tipo de suelo (INTA):", MARGIN, 39.2);
@@ -214,11 +219,12 @@ function drawLotZoningAndSoilPage(doc, item, { farmName, advisorName, pageNum, t
   doc.text(soilLines, MARGIN + 37, 39.2);
   const extraSoilOffset = soilLines.length > 1 ? 4.2 : 0;
 
+  const ipLabel = soil.ip !== null && soil.ip !== undefined ? `${soil.ip}/100` : "No informado";
   doc.setFont("helvetica", "bold");
   doc.setTextColor(22, 101, 52);
   drawFittedSingleLine(
     doc,
-    `Capacidad de Uso: ${soil.capUso}   •   Índice Productividad (IP): ${soil.ip}/100   •   Agua Útil: ${soil.au2m}   •   Unidad: ${soil.simbolo}`,
+    `Capacidad de Uso: ${soil.capUso}   •   Índice Productividad (IP): ${ipLabel}   •   Agua Útil: ${soil.au2m}   •   Unidad: ${soil.simbolo}`,
     MARGIN,
     45 + extraSoilOffset,
     CONTENT_W,
@@ -345,12 +351,12 @@ function drawLotSixCutsHistoryPage(doc, item, { farmName, advisorName, pageNum, 
   const cols = [
     { h: "Registro", w: 22, a: "left" },
     { h: "Fecha", w: 26, a: "left" },
-    { h: "Etapa del ciclo", w: 91, a: "left" },
+    { h: "Cobertura observada (NDVI)", w: 91, a: "left" },
     { h: "NDVI", w: 20, a: "right" },
     { h: "NDRE", w: 20, a: "right" },
-    { h: "Nutrición baja (ha)", w: 34, a: "right" },
-    { h: "Media (ha)", w: 28, a: "right" },
-    { h: "Alta (ha)", w: 28, a: "right" }
+    { h: "NDRE bajo (ha)", w: 34, a: "right" },
+    { h: "Medio (ha)", w: 28, a: "right" },
+    { h: "Alto (ha)", w: 28, a: "right" }
   ];
 
   let ty = 44;
@@ -379,7 +385,8 @@ function drawLotSixCutsHistoryPage(doc, item, { farmName, advisorName, pageNum, 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.6);
     doc.setTextColor(inactive ? 100 : 15, inactive ? 116 : 23, inactive ? 139 : 42);
-    const stage = doc.splitTextToSize(cut.stage + (inactive ? " *" : ""), cols[2].w - 5)[0];
+    const obsCanopy = describeObservedCanopy(cut.stats.ndvi.mean);
+    const stage = doc.splitTextToSize(obsCanopy + (inactive ? " *" : ""), cols[2].w - 5)[0];
     const cells = [
       [`Corte ${cut.cut_number}`, "left"],
       [cut.date, "left"],
@@ -405,7 +412,7 @@ function drawLotSixCutsHistoryPage(doc, item, { farmName, advisorName, pageNum, 
     doc.setFontSize(7.9);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      "* Registro sin cultivo en crecimiento activo (barbecho, rastrojo o implantación): el NDRE no refleja nutrición.",
+      "* Registro con baja cobertura vegetal verde (NDVI < 0,50): el índice NDRE no es representativo de nutrición de cultivo.",
       MARGIN,
       ty + 4.5
     );
@@ -477,7 +484,7 @@ export async function generatePaidMultiLotPdf({
       soil,
       chartUrl: renderNdviEvolutionChart(f.cuts),
       nutri: buildNutritionDiagnosis(f),
-      rotation: rotationsByLot[f.id] || "Soja / Maíz"
+      rotation: rotationsByLot[f.id] || "No declarada"
     });
   }
 
