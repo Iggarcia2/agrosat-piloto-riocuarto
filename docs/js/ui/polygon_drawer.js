@@ -136,14 +136,18 @@ function updateDrawGeometryOnly() {
   const polyFeat = getDrawnPolygonFeature();
   if (polyFeat) {
     const areaHa = window.turf.area(polyFeat) / 10000.0;
-    const over = areaHa > QUOTAS_AND_PRICING.maxFreeHa;
+    const isPlus = state.isPlusActive;
+    const over = !isPlus && areaHa > QUOTAS_AND_PRICING.maxFreeHa;
     polyFeat.properties.overLimit = over;
     feats.push(polyFeat);
 
     hud.classList.toggle("over-limit", over);
     if (over) {
       countEl.textContent = `🔴 ${areaHa.toFixed(1)} ha — Supera tope gratis (${QUOTAS_AND_PRICING.maxFreeHa} ha)`;
-      analyzeBtn.textContent = "⭐ Requiere Plan Plus";
+      analyzeBtn.textContent = "⭐ Simular Plan Plus y Analizar";
+    } else if (isPlus) {
+      countEl.textContent = `🟢 ${areaHa.toFixed(1)} ha • Plan Plus activo (sin tope)`;
+      analyzeBtn.textContent = "🛰️ Analizar 6 Fechas en Vivo";
     } else {
       countEl.textContent = `🟢 ${areaHa.toFixed(1)} ha / máx. ${QUOTAS_AND_PRICING.maxFreeHa} ha gratis`;
       analyzeBtn.textContent = "🛰️ Analizar 6 Fechas en Vivo";
@@ -297,6 +301,12 @@ export function cancelDrawingMode() {
   document.getElementById("draw-hud").style.display = "none";
   renderMapState();
   renderPanelsFromState();
+}
+
+export function refreshDrawHudIfActive() {
+  if (getState().drawing) {
+    updateDrawGeometryOnly();
+  }
 }
 
 export function initPolygonDrawer({ onAnalyzePolygon }) {

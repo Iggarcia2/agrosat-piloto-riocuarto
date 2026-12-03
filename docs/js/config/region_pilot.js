@@ -25,9 +25,11 @@ export const REGION_PILOT = {
 
 export const QUOTAS_AND_PRICING = {
   maxFreeHa: 500.0,
+  plusMaxLotHa: 60000.0,
   minLotHa: 1.0,
   cooldownSeconds: 75,
   maxDailyFreeLots: 10,
+  plusPlanPriceArs: 24000,
   reportMaxLots: 10,
   reportPriceFirstArs: 16500,
   reportPriceExtraArs: 9000

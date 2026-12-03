@@ -21,6 +21,9 @@ const state = {
   opacity: 0.9,
   weatherTextForCard: "",
   currentSponsor: { ...SPONSORS_CATALOG.default },
+  // Plan Plus (simulación de pago en sesión)
+  isPlusActive: false,
+  plusSimRef: null,
   // Dibujo interactivo
   drawing: false,
   drawPts: [],

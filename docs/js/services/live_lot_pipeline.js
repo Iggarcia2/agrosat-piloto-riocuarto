@@ -161,8 +161,12 @@ export async function processLivePolygon(feature, areaHa, lotName, onProgress) {
 
   const [ux0, uy0] = proj4("EPSG:4326", "EPSG:32720", [dstBounds[0], dstBounds[1]]);
   const [ux1, uy1] = proj4("EPSG:4326", "EPSG:32720", [dstBounds[2], dstBounds[3]]);
-  const outW = Math.max(160, Math.min(320, Math.round(Math.abs(ux1 - ux0) / 6.0)));
-  const outH = Math.max(160, Math.min(320, Math.round(Math.abs(uy1 - uy0) / 6.0)));
+  const spanXm = Math.abs(ux1 - ux0);
+  const spanYm = Math.abs(uy1 - uy0);
+  const maxGridPx = 360;
+  const stepM = Math.max(6.0, Math.max(spanXm, spanYm) / maxGridPx);
+  const outW = Math.max(140, Math.min(maxGridPx, Math.round(spanXm / stepM)));
+  const outH = Math.max(140, Math.min(maxGridPx, Math.round(spanYm / stepM)));
 
   const { insidePoly, totalPolyPx } = buildPolygonRasterMask(geom, dstBounds, outW, outH);
   const windows = agroCfg.pheno_windows;
@@ -194,9 +198,10 @@ export async function processLivePolygon(feature, areaHa, lotName, onProgress) {
       for (let i = 0; i < chosenSclObj.data.length; i++) {
         if (isBadSclClass(chosenSclObj.data[i])) badNative[i] = 1;
       }
+      const dilRadiusPx = Math.max(1, Math.round(60 / chosenSclObj.resX));
       const dilSclObj = {
         ...chosenSclObj,
-        data: dilateBinaryMask(badNative, chosenSclObj.w, chosenSclObj.h, 3)
+        data: dilateBinaryMask(badNative, chosenSclObj.w, chosenSclObj.h, dilRadiusPx)
       };
 
       const rb = (assets.red["raster:bands"] && assets.red["raster:bands"][0]) || {};

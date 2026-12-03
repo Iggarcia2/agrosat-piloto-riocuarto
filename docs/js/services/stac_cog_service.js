@@ -1,6 +1,7 @@
 /**
  * Servicio Satelital STAC + Lectura de Bloques COG en AWS S3 (Sentinel-2 Collection 1 L2A).
- * Incluye soporte para todas las fajas UTM de Argentina continental (zonas 18S a 22S).
+ * Incluye soporte para todas las fajas UTM de Argentina continental (zonas 18S a 22S)
+ * y selección automática de pirámides COG (overviews) para campos grandes (> 5.000 ha).
  */
 
 import { ENDPOINTS } from "../config/region_pilot.js";
@@ -64,27 +65,50 @@ export async function searchSentinelCandidates(feature, win) {
   );
 }
 
-export async function readNativeCogWindowWithRetry(href, utmBbox, retries = 3) {
+export async function readNativeCogWindowWithRetry(href, utmBbox, retries = 3, maxWindowPx = 900) {
   const GeoTIFF = window.GeoTIFF;
   if (!GeoTIFF) throw new Error("Librería GeoTIFF no cargada.");
 
   let lastErr = null;
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
-      const tiff = await GeoTIFF.fromUrl(href, { allowFullFile: false, cacheSize: 16 });
-      const image = await tiff.getImage(0);
-      const [originX, originY] = image.getOrigin();
-      const [resX, resY] = image.getResolution();
-      const absResY = Math.abs(resY);
+      const tiff = await GeoTIFF.fromUrl(href, { allowFullFile: false, cacheSize: 24 });
+      const baseImage = await tiff.getImage(0);
+      const [originX, originY] = baseImage.getOrigin();
+      const [baseResX, baseResY] = baseImage.getResolution();
+      const absBaseResY = Math.abs(baseResY);
+      const baseW = baseImage.getWidth();
+      const baseH = baseImage.getHeight();
+
+      const estFullW = (utmBbox[2] - utmBbox[0]) / baseResX;
+      const estFullH = (utmBbox[3] - utmBbox[1]) / absBaseResY;
+
+      let targetImage = baseImage;
+      if (Math.max(estFullW, estFullH) > maxWindowPx) {
+        const imgCount = await tiff.getImageCount();
+        for (let idx = 1; idx < imgCount; idx++) {
+          const candImg = await tiff.getImage(idx);
+          const scale = baseW / candImg.getWidth();
+          targetImage = candImg;
+          if (Math.max(estFullW, estFullH) / scale <= maxWindowPx) {
+            break;
+          }
+        }
+      }
+
+      const imgW = targetImage.getWidth();
+      const imgH = targetImage.getHeight();
+      const resX = baseResX * (baseW / imgW);
+      const absResY = absBaseResY * (baseH / imgH);
 
       const x0 = Math.max(0, Math.floor((utmBbox[0] - originX) / resX) - 1);
-      const x1 = Math.min(image.getWidth(), Math.ceil((utmBbox[2] - originX) / resX) + 1);
+      const x1 = Math.min(imgW, Math.ceil((utmBbox[2] - originX) / resX) + 1);
       const y0 = Math.max(0, Math.floor((originY - utmBbox[3]) / absResY) - 1);
-      const y1 = Math.min(image.getHeight(), Math.ceil((originY - utmBbox[1]) / absResY) + 1);
+      const y1 = Math.min(imgH, Math.ceil((originY - utmBbox[1]) / absResY) + 1);
 
       const w = Math.max(1, x1 - x0);
       const h = Math.max(1, y1 - y0);
-      const rasters = await image.readRasters({ window: [x0, y0, x1, y1] });
+      const rasters = await targetImage.readRasters({ window: [x0, y0, x1, y1] });
       return {
         data: rasters[0],
         w,

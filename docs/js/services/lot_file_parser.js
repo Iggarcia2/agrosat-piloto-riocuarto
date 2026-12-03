@@ -1,21 +1,54 @@
 /**
  * Servicio de lectura y validación de archivos vectoriales de usuario (KML y GeoJSON).
+ * Soporta tanto lotes individuales como múltiples lotes (habilitados con Plan Plus).
  */
 
-function parseSingleKmlText(xmlText) {
+function parseKmlPolygons(xmlText) {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlText, "text/xml");
-  const polys = doc.getElementsByTagName("Polygon");
-  if (polys.length > 1) {
-    return { requiresPlusMultiLot: true };
+  const placemarks = Array.from(doc.getElementsByTagName("Placemark"));
+  const items = [];
+
+  if (placemarks.length > 0) {
+    placemarks.forEach((pm, idx) => {
+      const poly = pm.getElementsByTagName("Polygon")[0];
+      if (!poly) return;
+      const coordsNode = poly.getElementsByTagName("coordinates")[0];
+      if (!coordsNode) return;
+      const ring = extractValidRing(coordsNode.textContent);
+      if (!ring) return;
+      const nameNode = pm.getElementsByTagName("name")[0];
+      items.push({
+        name: nameNode?.textContent?.trim() || `Lote KML #${idx + 1}`,
+        feature: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } }
+      });
+    });
+  } else {
+    const polys = Array.from(doc.getElementsByTagName("Polygon"));
+    polys.forEach((poly, idx) => {
+      const coordsNode = poly.getElementsByTagName("coordinates")[0];
+      if (!coordsNode) return;
+      const ring = extractValidRing(coordsNode.textContent);
+      if (!ring) return;
+      items.push({
+        name: `Lote KML #${idx + 1}`,
+        feature: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } }
+      });
+    });
   }
 
-  const coordsNode = doc.getElementsByTagName("coordinates")[0];
-  if (!coordsNode) {
-    throw new Error("No se encontraron coordenadas de polígono en el archivo KML.");
+  if (!items.length) {
+    throw new Error("No se encontraron polígonos válidos en el archivo KML.");
   }
 
-  const ring = coordsNode.textContent
+  return {
+    isMultiLot: items.length > 1,
+    items
+  };
+}
+
+function extractValidRing(rawCoordsText) {
+  const ring = rawCoordsText
     .trim()
     .split(/\s+/)
     .map((item) => {
@@ -24,50 +57,56 @@ function parseSingleKmlText(xmlText) {
     })
     .filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
 
-  if (ring.length < 3) {
-    throw new Error("El polígono KML tiene menos de 3 vértices válidos.");
-  }
+  if (ring.length < 3) return null;
   if (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1]) {
     ring.push([...ring[0]]);
   }
-
-  const nameNode = doc.getElementsByTagName("name")[0];
-  return {
-    requiresPlusMultiLot: false,
-    name: nameNode ? nameNode.textContent.trim() : "Lote Importado KML",
-    feature: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } }
-  };
+  return ring;
 }
 
 export async function parseUploadedLotFile(file) {
   const txt = await file.text();
   const lower = file.name.toLowerCase();
+  const baseName = file.name.replace(/\.[^.]+$/, "");
 
   if (lower.endsWith(".kml")) {
-    return parseSingleKmlText(txt);
+    return parseKmlPolygons(txt);
   }
 
   const gj = JSON.parse(txt);
-  let feat = gj;
+  const items = [];
+
   if (gj.type === "FeatureCollection") {
-    if (!gj.features?.length) {
-      throw new Error("El archivo GeoJSON no contiene polígonos.");
-    }
-    if (gj.features.length > 1) {
-      return { requiresPlusMultiLot: true };
-    }
-    feat = gj.features[0];
+    (gj.features || []).forEach((feat, idx) => {
+      if (feat?.geometry && (feat.geometry.type === "Polygon" || feat.geometry.type === "MultiPolygon")) {
+        items.push({
+          name: feat.properties?.name || feat.properties?.nombre || `${baseName} #${idx + 1}`,
+          feature: feat
+        });
+      }
+    });
+  } else if (gj.type === "Feature" && (gj.geometry?.type === "Polygon" || gj.geometry?.type === "MultiPolygon")) {
+    items.push({
+      name: gj.properties?.name || gj.properties?.nombre || baseName,
+      feature: gj
+    });
   } else if (gj.type === "Polygon" || gj.type === "MultiPolygon") {
-    feat = { type: "Feature", properties: {}, geometry: gj };
+    items.push({
+      name: baseName,
+      feature: { type: "Feature", properties: {}, geometry: gj }
+    });
   }
 
-  if (!feat?.geometry || (feat.geometry.type !== "Polygon" && feat.geometry.type !== "MultiPolygon")) {
-    throw new Error("El archivo debe contener un polígono válido.");
+  if (!items.length) {
+    throw new Error("El archivo debe contener al menos un polígono válido.");
+  }
+
+  if (items.length === 1 && items[0].name.endsWith(" #1")) {
+    items[0].name = baseName;
   }
 
   return {
-    requiresPlusMultiLot: false,
-    name: file.name.replace(/\.[^.]+$/, ""),
-    feature: feat
+    isMultiLot: items.length > 1,
+    items
   };
 }

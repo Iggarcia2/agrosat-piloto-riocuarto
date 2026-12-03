@@ -13,7 +13,7 @@ export function getTopRightCorner(geom) {
   return ring.reduce((best, pt) => (pt[0] + pt[1] > best[0] + best[1] ? pt : best), ring[0]);
 }
 
-export function validateLotEligibility(polyFeat, deptoFeature, quotas) {
+export function validateLotEligibility(polyFeat, deptoFeature, quotas, isPlusActive = false) {
   const turf = window.turf;
   const centroidPt = turf.centroid(polyFeat);
   if (!turf.booleanPointInPolygon(centroidPt, deptoFeature)) {
@@ -33,11 +33,20 @@ export function validateLotEligibility(polyFeat, deptoFeature, quotas) {
       message: "⚠️ El polígono es demasiado pequeño (< 1 ha). Dibujá un potrero más amplio."
     };
   }
-  if (areaHa > quotas.maxFreeHa) {
+  if (!isPlusActive && areaHa > quotas.maxFreeHa) {
     return {
       ok: false,
       reason: "requires_plus",
       areaHa
+    };
+  }
+  const maxPlus = quotas.plusMaxLotHa || 60000.0;
+  if (isPlusActive && areaHa > maxPlus) {
+    return {
+      ok: false,
+      reason: "exceeds_plus_cap",
+      areaHa,
+      message: `⚠️ El polígono mide ${areaHa.toFixed(0)} ha. Para procesarlo en el navegador mantenelo por debajo de ${maxPlus.toLocaleString("es-AR")} ha.`
     };
   }
   return { ok: true, areaHa };
@@ -49,8 +58,13 @@ export function evaluateAntiScrapingGuards({
   lastProcessTs,
   dailyCount,
   rectHistory,
-  quotas
+  quotas,
+  isPlusActive = false
 }) {
+  if (isPlusActive) {
+    return { allowed: true, trackRectangular: false };
+  }
+
   const turf = window.turf;
   const nowSec = Date.now() / 1000;
   const elapsed = nowSec - lastProcessTs;
@@ -59,14 +73,15 @@ export function evaluateAntiScrapingGuards({
     const waitLeft = Math.ceil(quotas.cooldownSeconds - elapsed);
     return {
       allowed: false,
-      message: `🛡️ Escudo Anti-IA activo: esperá ${waitLeft} s antes de procesar otro lote gratuito (o activá Plan Plus sin espera).`
+      requiresPlusCooldown: true,
+      message: `🛡️ Espera de ${waitLeft} s entre lotes gratuitos (o simulá Plan Plus para analizar sin espera).`
     };
   }
 
   if (dailyCount >= quotas.maxDailyFreeLots) {
     return {
       allowed: false,
-      message: `🛡️ Alcanzaste el tope gratuito de ${quotas.maxDailyFreeLots} lotes nuevos por día.`
+      message: `🛡️ Alcanzaste el tope gratuito de ${quotas.maxDailyFreeLots} lotes nuevos por día (o activá Plan Plus).`
     };
   }
 
